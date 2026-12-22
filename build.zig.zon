@@ -1,0 +1,12 @@
+.{
+    .name = .kompouz,
+    .version = "0.1.0-dev",
+    .fingerprint = 0x46f1f002b6b3497f, // Changing this has security and trust implications.
+    .minimum_zig_version = "0.18.0-dev.1936+475c4cee8",
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "README.md",
+        "LICENSE",
+    },
+}
