@@ -3,3 +3,5 @@ zig-out/
 zig-pkg/
 .direnv/
 .DS_Store
+/result
+/result-*

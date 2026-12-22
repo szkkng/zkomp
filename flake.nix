@@ -9,6 +9,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       zig,
       ...
@@ -21,6 +22,18 @@
       ];
     in
     {
+      packages = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          kompou = pkgs.callPackage ./nix/kompou.nix { };
+        in
+        {
+          inherit kompou;
+          default = kompou;
+        }
+      );
+
       devShells = forAllSystems (
         system:
         let
@@ -32,6 +45,7 @@
             packages = [
               compiler
               compiler.zls
+              self.packages.${system}.kompou
             ];
           };
         }
