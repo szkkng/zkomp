@@ -1,5 +1,4 @@
 //! Installer definitions adapted from Kompou 1.3.2 (types/msi.d.ts). See NOTICE.
-//! Field documentation follows the defaults, limits and platform rules in types/msi.d.ts.
 //!
 //! Field names and enum tags use snake_case. IDs, MSI table names and column
 //! names keep their spelling. For objects keyed by ID, supply a slice of entries
@@ -189,7 +188,8 @@ pub const ProductDefinition = struct {
     macos: ?MacosSpec = null,
 
     /// Encodes the definition as Kompou JSON. The caller owns the returned slice.
-    /// Returns `error.UnresolvedPath` unless every `LazyPath` is an absolute `.cwd_relative` path.
+    /// Pass absolute paths with `b.graph.cwdRelativePath(absolute_path)`.
+    /// Other `LazyPath` inputs require `defineProduct` and return `error.UnresolvedPath` here.
     pub fn toJson(self: *const ProductDefinition, allocator: std.mem.Allocator) ![]u8 {
         return json.encode(allocator, self);
     }
@@ -1758,7 +1758,8 @@ fn expectEncoded(expected: []const u8, v: anytype) !void {
 }
 
 fn lazy(comptime path: []const u8) LazyPath {
-    return .{ .cwd_relative = "/src/" ++ path };
+    // Standalone tests have no build graph. Mirror b.graph.cwdRelativePath().
+    return .{ .relative = .{ .base = .cwd, .sub_path = "/src/" ++ path } };
 }
 
 test "ProductInfo uses Kompou keys and leaves defaults unset" {

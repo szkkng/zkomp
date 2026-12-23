@@ -1,6 +1,9 @@
 //! Encode Zig installer definitions using Kompou's JSON keys and values.
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const renderer = @import("render.zig");
+const Paths = std.ArrayList(std.Build.LazyPath);
+
 pub const Error = std.json.Stringify.Error || error{
     OutOfMemory,
     InvalidUtf8,
@@ -12,10 +15,16 @@ pub const Error = std.json.Stringify.Error || error{
 
 /// The caller owns the returned slice.
 pub fn encode(allocator: Allocator, value: anytype) ![]u8 {
+    return encodeWithPaths(allocator, value, null);
+}
+
+/// If provided, `paths` collects unresolved paths in template order. The paths
+/// reference the original input strings. The caller owns the returned slice.
+pub fn encodeWithPaths(allocator: Allocator, value: anytype, paths: ?*Paths) ![]u8 {
     var out: std.Io.Writer.Allocating = .init(allocator);
     defer out.deinit();
     var jw: std.json.Stringify = .{ .writer = &out.writer };
-    var e: Emitter = .{ .allocator = allocator, .jw = &jw };
+    var e: Emitter = .{ .allocator = allocator, .jw = &jw, .paths = paths };
     e.value(value) catch |err| switch (err) {
         error.WriteFailed => return error.OutOfMemory,
         else => return err,
@@ -26,6 +35,7 @@ pub fn encode(allocator: Allocator, value: anytype) ![]u8 {
 pub const Emitter = struct {
     allocator: Allocator,
     jw: *std.json.Stringify,
+    paths: ?*Paths,
 
     pub fn key(e: *Emitter, name: []const u8) Error!void {
         if (!std.unicode.utf8ValidateSlice(name)) return error.InvalidUtf8;
@@ -40,9 +50,14 @@ pub const Emitter = struct {
     pub fn value(e: *Emitter, v: anytype) Error!void {
         const T = @TypeOf(v);
         if (T == std.Build.LazyPath) {
-            // A generated path has no filename until its producing step has run.
-            if (v != .cwd_relative or !std.fs.path.isAbsolute(v.cwd_relative)) return error.UnresolvedPath;
-            return e.string(v.cwd_relative);
+            if (v == .relative and v.relative.base == .cwd and std.fs.path.isAbsolute(v.relative.sub_path))
+                return e.string(v.relative.sub_path);
+            const paths = e.paths orelse return error.UnresolvedPath;
+            try paths.append(e.allocator, v);
+            try e.jw.beginWriteRaw();
+            try e.jw.writer.writeByte(renderer.path_marker);
+            e.jw.endWriteRaw();
+            return;
         }
         switch (@typeInfo(T)) {
             .bool, .int, .comptime_int => try e.jw.write(v),
@@ -153,7 +168,6 @@ pub const Emitter = struct {
         try e.jw.endObject();
     }
 
-    /// Writes the value that an item of a keyed slice has under its key.
     fn keyedValue(e: *Emitter, item: anytype) Error!void {
         const T = @TypeOf(item);
         if (@hasDecl(T, "json_value")) {
@@ -166,7 +180,6 @@ pub const Emitter = struct {
     }
 };
 
-/// Whether a struct field with this value is left out.
 fn isAbsent(v: anytype) bool {
     const T = @TypeOf(v);
     if (T == std.Build.LazyPath) return false;
@@ -343,6 +356,42 @@ test "json_tag writes the union tag alongside the payload fields" {
     try expectEncoded(
         \\{"type":"separator"}
     , @as(Control, .separator));
+}
+
+test "cwdRelativePath only encodes absolute paths without a build step" {
+    // cwdRelativePath only uses the graph's arena.
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var graph: std.Build.Graph = undefined;
+    graph.arena = arena.allocator();
+
+    const absolute = if (@import("builtin").os.tag == .windows) "C:\\app.exe" else "/app.exe";
+    const expected = try std.json.Stringify.valueAlloc(testing.allocator, absolute, .{});
+    defer testing.allocator.free(expected);
+    try expectEncoded(expected, graph.cwdRelativePath(absolute));
+    try testing.expectError(error.UnresolvedPath, encode(testing.allocator, graph.cwdRelativePath("app.exe")));
+}
+
+test "deferred paths keep their order and are escaped independently of literal text" {
+    const LazyPath = std.Build.LazyPath;
+    const input = .{
+        .label = "a\x00b",
+        .files = [_]LazyPath{ LazyPath.zig_exe, LazyPath.cache_root },
+    };
+    var paths: Paths = .empty;
+    defer paths.deinit(testing.allocator);
+    const template = try encodeWithPaths(testing.allocator, input, &paths);
+    defer testing.allocator.free(template);
+    try testing.expectEqual(2, paths.items.len);
+    try testing.expectEqual(.zig_exe, paths.items[0].relative.base);
+    try testing.expectEqual(.local_cache, paths.items[1].relative.base);
+
+    var out: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try renderer.render(&out.writer, template, &.{ "C:\\My App\\zig.exe", "/tmp/\"cache\"" });
+    try testing.expectEqualStrings(
+        \\{"label":"a\u0000b","files":["C:\\My App\\zig.exe","/tmp/\"cache\""]}
+    , out.written());
 }
 
 test "invalid UTF-8 is rejected in both keys and string values" {

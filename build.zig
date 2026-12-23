@@ -1,7 +1,8 @@
 const std = @import("std");
 const Build = std.Build;
-pub const definition = @import("src/definition.zig");
+const json = @import("src/json.zig");
 
+pub const definition = @import("src/definition.zig");
 pub const ProductDefinition = definition.ProductDefinition;
 pub const ProductInfo = definition.ProductInfo;
 pub const MediaInfo = definition.MediaInfo;
@@ -46,6 +47,31 @@ pub const Installer = struct {
     /// The installer file in `directory`.
     output: Build.LazyPath,
 };
+
+/// Generates `installer.json` without running Kompou.
+pub fn defineProduct(b: *Build, product: ProductDefinition) Build.LazyPath {
+    var paths: std.ArrayList(Build.LazyPath) = .empty;
+    const template = json.encodeWithPaths(b.allocator, &product, &paths) catch |err|
+        std.debug.panic("invalid Kompou definition: {t}", .{err});
+    const files = b.addWriteFiles();
+    if (paths.items.len == 0) return files.add("installer.json", template);
+
+    // b.path() would look for the renderer in the caller's package.
+    const source = b.addWriteFiles().add("render.zig", @embedFile("src/render.zig"));
+    const renderer = b.addExecutable(.{
+        .name = "kompouz-render",
+        .root_module = b.createModule(.{
+            .root_source_file = source,
+            .target = b.graph.host,
+        }),
+    });
+    const run = b.addRunArtifact(renderer);
+    run.addFileArg2(files.add("installer.json.in", template), .{});
+    const output = run.addOutputFileArg2("installer.json", .{});
+    for (paths.items) |path| run.addFileArg2(path, .{ .make_absolute = true });
+    run.setName("write Kompou installer.json");
+    return output;
+}
 
 pub fn addInstaller(b: *Build, options: InstallerOptions) Installer {
     const name = options.name;
@@ -118,6 +144,7 @@ pub fn build(b: *Build) void {
     test_step.dependOn(&b.addRunArtifact(definition_tests).step);
 
     const name = "Kompouz Example";
+    const message = b.addWriteFiles().add("message.txt", "Hello from Kompouz!\n");
 
     // Use a non-default culture to catch a missing --culture.
     const culture = "ja-JP";
@@ -127,7 +154,7 @@ pub fn build(b: *Build) void {
     );
 
     for (std.meta.tags(InstallerTarget)) |target| {
-        const product: ProductDefinition = .{
+        const installer_json = defineProduct(b, .{
             .product = .{
                 .name = name,
                 .manufacturer = "Example",
@@ -144,17 +171,13 @@ pub fn build(b: *Build) void {
                 .id = "Message",
                 .directory = "App",
                 .feature = "Main",
-                .file = "message.txt",
+                .files = &.{.{ .source = message }},
             }},
             .media = if (target == .msi) .{ .layout = .external, .cabinet = "example.cab" } else null,
             .macos = if (target != .msi) .{ .pkg = .{ .identifier = "example.kompouz" } } else null,
-        };
-        const json = product.toJson(b.allocator) catch |err| @panic(@errorName(err));
-
-        const files = b.addWriteFiles();
-        _ = files.add("message.txt", "Hello from Kompouz!\n");
+        });
         const installer = addInstaller(b, .{
-            .definition = files.add("installer.json", json),
+            .definition = installer_json,
             .name = name,
             .target = target,
             .culture = culture,
