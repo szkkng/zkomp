@@ -119,7 +119,7 @@ pub const Emitter = struct {
     }
 
     /// Writes the fields of a struct into the open object, without `skip`.
-    fn fields(e: *Emitter, v: anytype, comptime skip: ?[]const u8) Error!void {
+    pub fn fields(e: *Emitter, v: anytype, comptime skip: ?[]const u8) Error!void {
         const T = @TypeOf(v);
         const info = @typeInfo(T).@"struct";
         inline for (info.field_names, info.field_types, info.field_attrs) |name, Field, attrs| {

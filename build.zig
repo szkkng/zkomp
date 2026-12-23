@@ -7,6 +7,7 @@ pub const ProductDefinition = definition.ProductDefinition;
 pub const ProductInfo = definition.ProductInfo;
 pub const MediaInfo = definition.MediaInfo;
 pub const DirectorySpec = definition.DirectorySpec;
+pub const DirectoryImport = definition.DirectoryImport;
 pub const FeatureSpec = definition.FeatureSpec;
 pub const ComponentSpec = definition.ComponentSpec;
 pub const FileSpec = definition.FileSpec;
@@ -53,11 +54,16 @@ pub fn defineProduct(b: *Build, product: ProductDefinition) Build.LazyPath {
     var paths: std.ArrayList(Build.LazyPath) = .empty;
     const template = json.encodeWithPaths(b.allocator, &product, &paths) catch |err|
         std.debug.panic("invalid Kompou definition: {t}", .{err});
+
     const files = b.addWriteFiles();
-    if (paths.items.len == 0) return files.add("installer.json", template);
+    if (paths.items.len == 0 and product.imports.len == 0) return files.add("installer.json", template);
 
     // b.path() would look for the renderer in the caller's package.
-    const source = b.addWriteFiles().add("render.zig", @embedFile("src/render.zig"));
+    const sources = b.addWriteFiles();
+    const source = sources.add("render.zig", @embedFile("src/render.zig"));
+    _ = sources.add("directory.zig", @embedFile("src/directory.zig"));
+    _ = sources.add("glob.zig", @embedFile("src/glob.zig"));
+
     const renderer = b.addExecutable(.{
         .name = "kompouz-render",
         .root_module = b.createModule(.{
@@ -65,10 +71,19 @@ pub fn defineProduct(b: *Build, product: ProductDefinition) Build.LazyPath {
             .target = b.graph.host,
         }),
     });
+
     const run = b.addRunArtifact(renderer);
     run.addFileArg2(files.add("installer.json.in", template), .{});
     const output = run.addOutputFileArg2("installer.json", .{});
     for (paths.items) |path| run.addFileArg2(path, .{ .make_absolute = true });
+
+    if (product.imports.len != 0) {
+        // Rescan on each build because files can change while the directory path stays the same.
+        run.has_side_effects = true;
+        run.addArg("--imports");
+        for (product.imports) |item| run.addDirectoryArg2(item.source, .{ .make_absolute = true });
+    }
+
     run.setName("write Kompou installer.json");
     return output;
 }
@@ -146,6 +161,9 @@ pub fn build(b: *Build) void {
     const name = "Kompouz Example";
     const message = b.addWriteFiles().add("message.txt", "Hello from Kompouz!\n");
 
+    const assets = b.addWriteFiles();
+    _ = assets.add("docs/help.txt", "Example documentation.\n");
+
     // Use a non-default culture to catch a missing --culture.
     const culture = "ja-JP";
     const strings = b.addWriteFiles();
@@ -173,9 +191,16 @@ pub fn build(b: *Build) void {
                 .feature = "Main",
                 .files = &.{.{ .source = message }},
             }},
+            .imports = &.{.{
+                .source = assets.getDirectory(),
+                .directory = "App",
+                .feature = "Main",
+                .include_symlinks = target != .msi,
+            }},
             .media = if (target == .msi) .{ .layout = .external, .cabinet = "example.cab" } else null,
             .macos = if (target != .msi) .{ .pkg = .{ .identifier = "example.kompouz" } } else null,
         });
+
         const installer = addInstaller(b, .{
             .definition = installer_json,
             .name = name,
@@ -183,6 +208,7 @@ pub fn build(b: *Build) void {
             .culture = culture,
             .strings = strings.getDirectory(),
         });
+
         package_step.dependOn(installer.install_step);
         test_step.dependOn(&b.addCheckFile(installer.output, .{}).step);
         const companion = switch (target) {

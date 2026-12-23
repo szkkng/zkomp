@@ -1,5 +1,6 @@
-Kompouz adapts installer definitions and documentation from Kompou.
+Kompouz adapts installer definitions, documentation and directory imports from Kompou.
 https://github.com/cocotone/kompou/blob/v1.3.2/types/msi.d.ts
+https://github.com/cocotone/kompou/blob/v1.3.2/src/frontend/runtime.js
 
 MIT License
 

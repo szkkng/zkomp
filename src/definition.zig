@@ -153,6 +153,8 @@ pub const ProductDefinition = struct {
     features: []const FeatureSpec = &.{},
     /// Files and other resources grouped into installation units.
     components: []const ComponentSpec = &.{},
+    /// Import directory contents at build time with `defineProduct`.
+    imports: []const DirectoryImport = &.{},
     /// Property table entries with string or numeric values. Set identity properties
     /// such as ProductName and ProductVersion in `product`.
     properties: []const Property = &.{},
@@ -189,7 +191,7 @@ pub const ProductDefinition = struct {
 
     /// Encodes the definition as Kompou JSON. The caller owns the returned slice.
     /// Pass absolute paths with `b.graph.cwdRelativePath(absolute_path)`.
-    /// Other `LazyPath` inputs require `defineProduct` and return `error.UnresolvedPath` here.
+    /// Directory imports and unresolved paths return `error.UnresolvedPath`. Use `defineProduct` for these.
     pub fn toJson(self: *const ProductDefinition, allocator: std.mem.Allocator) ![]u8 {
         return json.encode(allocator, self);
     }
@@ -382,6 +384,67 @@ pub const FeatureSpec = struct {
         level: u16,
         condition: []const u8,
     };
+};
+
+/// Import the contents of a directory, with one component per file.
+/// Subdirectories are generated automatically.
+/// Declare the destination directory separately in `directories`.
+pub const DirectoryImport = struct {
+    source: LazyPath,
+    directory: []const u8,
+    feature: []const u8,
+
+    /// Start of the generated IDs. Defaults to the source folder name, or
+    /// "files" for a generated root whose name may be a cache hash.
+    /// Use distinct prefixes when importing folders with the same name.
+    prefix: ?[]const u8 = null,
+    win64: ?bool = null,
+
+    /// Glob patterns of files and folders to leave out, relative to `source`.
+    /// `*` and `?` stay within a name, `**` crosses folders. A pattern without
+    /// "/" matches names at any depth. Excluding a folder skips its contents.
+    /// Matching is case-insensitive for ASCII.
+    exclude: []const []const u8 = &.{},
+    /// Only import files matching one of these patterns. An empty list matches none.
+    include: ?[]const []const u8 = null,
+
+    /// Apply these attributes to every imported file.
+    file: ?struct {
+        vital: ?bool = null,
+        read_only: ?bool = null,
+        hidden: ?bool = null,
+        system: ?bool = null,
+        permissions: ?Sddl = null,
+        font: ?FileSpec.Font = null,
+    } = null,
+
+    /// Apply these attributes to every generated component.
+    component: ?struct {
+        condition: ?[]const u8 = null,
+        permanent: ?bool = null,
+        never_overwrite: ?bool = null,
+        shared_dll_ref_count: ?bool = null,
+        transitive: ?bool = null,
+    } = null,
+
+    /// Include symbolic links without following them.
+    include_symlinks: bool = true,
+
+    pub fn jsonWrite(self: DirectoryImport, e: *json.Emitter) json.Error!void {
+        if (e.paths == null) return error.UnresolvedPath;
+        if (self.directory.len == 0 or self.feature.len == 0) return error.EmptyId;
+
+        // The renderer receives each source separately as a directory argument.
+        var options = self;
+        if (self.prefix == null or self.prefix.?.len == 0) {
+            const generated_root = self.source == .generated and self.source.generated.sub_path.len == 0;
+            options.prefix = if (generated_root) "files" else null;
+        }
+
+        try e.jw.beginObject();
+        try e.fields(options, "source");
+        try e.jw.endObject();
+    }
 };
 
 /// Component table row with the resources it owns.
@@ -2128,4 +2191,81 @@ test "toJson preserves definition errors" {
     product.features = &.{};
     product.icons = &.{.{ .id = "app.ico", .source = LazyPath.cache_root }};
     try testing.expectError(error.UnresolvedPath, product.toJson(testing.allocator));
+
+    product.icons = &.{};
+    product.imports = &.{.{ .source = lazy("bundle"), .directory = "App", .feature = "Main" }};
+    try testing.expectError(error.UnresolvedPath, product.toJson(testing.allocator));
+}
+
+test "directory imports extend explicit components and keep only folders with matching files" {
+    var mem = std.heap.ArenaAllocator.init(testing.allocator);
+    defer mem.deinit();
+    const arena = mem.allocator();
+
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    const io = testing.io;
+
+    try tmp.dir.createDirPath(io, "Contents/MacOS");
+    try tmp.dir.createDirPath(io, "Contents/Resources");
+    try tmp.dir.createDirPath(io, "tests");
+    for ([_][]const u8{ "Contents/MacOS/App", "Contents/Resources/log.txt", "tests/App", "Info.plist" }) |path|
+        try tmp.dir.writeFile(io, .{ .sub_path = path, .data = "" });
+
+    const source = try tmp.dir.realPathFileAlloc(io, ".", arena);
+    const product: ProductDefinition = .{
+        .product = test_product,
+        .directories = &.{.{
+            .id = "Bundle",
+            .parent = MacFolder.MacVST3Folder,
+            .name = "Test.vst3",
+        }},
+        .components = &.{.{
+            .id = "Manual",
+            .directory = "Bundle",
+            .file = "manual.pdf",
+        }},
+        .imports = &.{.{
+            .source = LazyPath.cache_root,
+            .directory = "Bundle",
+            .feature = "Main",
+            .prefix = "Plug",
+            .include = &.{ "App", "*.plist" },
+            .exclude = &.{"tests"},
+            .win64 = false,
+            .file = .{ .read_only = true },
+            .component = .{ .never_overwrite = true },
+        }},
+    };
+
+    var paths: std.ArrayList(LazyPath) = .empty;
+    const template = try json.encodeWithPaths(arena, &product, &paths);
+    try testing.expectEqual(0, paths.items.len);
+
+    const result = try @import("directory.zig").expand(arena, io, template, &.{source});
+    const doc = (try std.json.parseFromSliceLeaky(std.json.Value, arena, result, .{})).object;
+    try testing.expect(!doc.contains("imports"));
+
+    const dirs = doc.get("directories").?.object;
+    try testing.expectEqual(3, dirs.count());
+    try testing.expectEqualStrings("Bundle", dirs.get("Plug_dir_Contents").?.object.get("parent").?.string);
+
+    const mac = dirs.get("Plug_dir_Contents_MacOS").?.object;
+    try testing.expectEqualStrings("Plug_dir_Contents", mac.get("parent").?.string);
+    try testing.expectEqualStrings("MacOS", mac.get("name").?.string);
+
+    const components = doc.get("components").?.object;
+    try testing.expectEqual(3, components.count());
+    try testing.expect(components.contains("Manual"));
+    try testing.expectEqualStrings("Bundle", components.get("Plug_Info.plist").?.object.get("directory").?.string);
+
+    const app = components.get("Plug_Contents_MacOS_App").?.object;
+    try testing.expectEqualStrings("Plug_dir_Contents_MacOS", app.get("directory").?.string);
+    try testing.expectEqualStrings("Main", app.get("feature").?.string);
+    try testing.expect(!app.get("win64").?.bool);
+    try testing.expect(app.get("neverOverwrite").?.bool);
+
+    const file = app.get("files").?.array.items[0].object;
+    try testing.expect(file.get("readOnly").?.bool);
+    try testing.expectEqualStrings(try std.Io.Dir.path.join(arena, &.{ source, "Contents/MacOS/App" }), file.get("source").?.string);
 }

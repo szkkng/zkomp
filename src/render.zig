@@ -1,5 +1,6 @@
-//! Fill each path in a Kompou definition once Zig has built its inputs.
+//! Resolve paths and expand directory imports once Zig has built the inputs.
 const std = @import("std");
+const directory = @import("directory.zig");
 
 /// Marks where to insert the next file path from the command line.
 /// A NUL byte cannot appear in valid UTF-8 JSON.
@@ -14,8 +15,18 @@ pub fn main(init: std.process.Init) !void {
     const template = try cwd.readFileAlloc(init.io, args[1], arena, .unlimited);
     var out: std.Io.Writer.Allocating = .init(arena);
     defer out.deinit();
-    try render(&out.writer, template, args[3..]);
-    try cwd.writeFile(init.io, .{ .sub_path = args[2], .data = out.written() });
+
+    const end = for (args[3..], 3..) |arg, i| {
+        if (std.mem.eql(u8, arg, "--imports")) break i;
+    } else args.len;
+
+    try render(&out.writer, template, args[3..end]);
+    const data = if (end == args.len)
+        out.written()
+    else
+        try directory.expand(arena, init.io, out.written(), args[end + 1 ..]);
+
+    try cwd.writeFile(init.io, .{ .sub_path = args[2], .data = data });
 }
 
 pub fn render(w: *std.Io.Writer, template: []const u8, paths: []const []const u8) !void {
