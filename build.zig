@@ -1,5 +1,16 @@
 const std = @import("std");
 const Build = std.Build;
+pub const definition = @import("src/definition.zig");
+
+pub const ProductDefinition = definition.ProductDefinition;
+pub const ProductInfo = definition.ProductInfo;
+pub const MediaInfo = definition.MediaInfo;
+pub const DirectorySpec = definition.DirectorySpec;
+pub const FeatureSpec = definition.FeatureSpec;
+pub const ComponentSpec = definition.ComponentSpec;
+pub const FileSpec = definition.FileSpec;
+pub const StandardDirectory = definition.StandardDirectory;
+pub const MacFolder = definition.MacFolder;
 
 pub const InstallerTarget = enum {
     msi,
@@ -95,8 +106,17 @@ pub fn addInstaller(b: *Build, options: InstallerOptions) Installer {
 pub fn build(b: *Build) void {
     if (!b.package.isRoot()) return;
 
-    const test_step = b.step("test", "Check that Kompou produces the example installers");
+    const test_step = b.step("test", "Run unit tests and check the example installers");
     const package_step = b.step("package", "Copy the example installers to the install prefix");
+
+    const definition_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/definition.zig"),
+            .target = b.graph.host,
+        }),
+    });
+    test_step.dependOn(&b.addRunArtifact(definition_tests).step);
+
     const name = "Kompouz Example";
 
     // Use a non-default culture to catch a missing --culture.
@@ -107,30 +127,29 @@ pub fn build(b: *Build) void {
     );
 
     for (std.meta.tags(InstallerTarget)) |target| {
-        const json = std.json.Stringify.valueAlloc(b.allocator, .{
+        const product: ProductDefinition = .{
             .product = .{
                 .name = name,
                 .manufacturer = "Example",
                 .version = "1.0.0",
-                .upgradeCode = "{13E65304-AC69-4C09-A3CF-4C5F4A899E10}",
+                .upgrade_code = "{13E65304-AC69-4C09-A3CF-4C5F4A899E10}",
             },
-            .directories = .{
-                .App = .{
-                    .parent = if (target == .msi) "ProgramFiles64Folder" else "MacApplicationSupportFolder",
-                    .name = name,
-                },
-            },
-            .features = .{ .Main = .{ .title = "!(loc.MainFeature)" } },
-            .components = .{
-                .Message = .{
-                    .directory = "App",
-                    .feature = "Main",
-                    .file = "message.txt",
-                },
-            },
-            .media = if (target == .msi) .{ .layout = "external", .cabinet = "example.cab" } else null,
+            .directories = &.{.{
+                .id = "App",
+                .parent = if (target == .msi) StandardDirectory.ProgramFiles64Folder else MacFolder.MacApplicationSupportFolder,
+                .name = name,
+            }},
+            .features = &.{.{ .id = "Main", .title = "!(loc.MainFeature)" }},
+            .components = &.{.{
+                .id = "Message",
+                .directory = "App",
+                .feature = "Main",
+                .file = "message.txt",
+            }},
+            .media = if (target == .msi) .{ .layout = .external, .cabinet = "example.cab" } else null,
             .macos = if (target != .msi) .{ .pkg = .{ .identifier = "example.kompouz" } } else null,
-        }, .{ .emit_null_optional_fields = false }) catch @panic("OOM");
+        };
+        const json = product.toJson(b.allocator) catch |err| @panic(@errorName(err));
 
         const files = b.addWriteFiles();
         _ = files.add("message.txt", "Hello from Kompouz!\n");
