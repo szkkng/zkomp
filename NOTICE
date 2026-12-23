@@ -1,4 +1,4 @@
-Kompouz adapts installer definitions, documentation, directory imports and the audio plug-in example from Kompou.
+zkomp adapts installer definitions, documentation, directory imports and the audio plug-in example from Kompou.
 https://github.com/cocotone/kompou/blob/v1.3.2/types/msi.d.ts
 https://github.com/cocotone/kompou/blob/v1.3.2/src/frontend/runtime.js
 https://github.com/cocotone/kompou/tree/v1.3.2/examples/audio-plugin

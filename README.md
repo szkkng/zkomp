@@ -1,4 +1,4 @@
-# Kompouz
+# zkomp
 
 Zig build integration for [Kompou](https://github.com/cocotone/kompou).
 
@@ -17,20 +17,20 @@ If you use Nix, run `nix develop` to get both tools.
 
 ## Usage
 
-Add Kompouz as a build dependency.
+Add zkomp as a build dependency.
 
 ```bash
-zig fetch --save git+https://github.com/szkkng/kompouz
+zig fetch --save git+https://github.com/szkkng/zkomp
 ```
 
-Kompouz provides `defineProduct` and `addInstaller` for use in `build.zig`.
+zkomp provides `defineProduct` and `addInstaller` for use in `build.zig`.
 
 ```zig
-const kompouz = @import("kompouz");
+const zkomp = @import("zkomp");
 
 const exe = b.addExecutable(.{ .name = "MyApp", .root_module = your_module });
 
-const definition = kompouz.defineProduct(b, .{
+const definition = zkomp.defineProduct(b, .{
     .product = .{
         .name = exe.name,
         .manufacturer = "Example",
@@ -40,7 +40,7 @@ const definition = kompouz.defineProduct(b, .{
     },
     .directories = &.{.{
         .id = "App",
-        .parent = kompouz.StandardDirectory.ProgramFiles64Folder,
+        .parent = zkomp.StandardDirectory.ProgramFiles64Folder,
         .name = exe.name,
     }},
     .features = &.{.{ .id = "Main" }},
@@ -52,7 +52,7 @@ const definition = kompouz.defineProduct(b, .{
     }},
 });
 
-const installer = kompouz.addInstaller(b, .{ .definition = definition });
+const installer = zkomp.addInstaller(b, .{ .definition = definition });
 b.getInstallStep().dependOn(installer.install_step);
 ```
 

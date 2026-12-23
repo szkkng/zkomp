@@ -1,7 +1,7 @@
 const std = @import("std");
-const kompouz = @import("kompouz");
-const StandardDirectory = kompouz.StandardDirectory;
-const MacFolder = kompouz.MacFolder;
+const zkomp = @import("zkomp");
+const StandardDirectory = zkomp.StandardDirectory;
+const MacFolder = zkomp.MacFolder;
 
 const name = "Example Synth";
 const vendor = "Kompou examples";
@@ -10,8 +10,8 @@ pub fn build(b: *std.Build) void {
     const windows = definePlugin(b, .windows);
     const macos = definePlugin(b, .macos);
 
-    for (std.meta.tags(kompouz.InstallerTarget)) |target| {
-        const installer = kompouz.addInstaller(b, .{
+    for (std.meta.tags(zkomp.InstallerTarget)) |target| {
+        const installer = zkomp.addInstaller(b, .{
             .definition = switch (target) {
                 .msi => windows,
                 .pkg, .dmg => macos,
@@ -32,28 +32,28 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
     const payload = b.path(if (mac) "payload/macos" else "payload/windows");
 
     // Each format is a separate choice in the installer.
-    const vst3: kompouz.FeatureSpec = .{
+    const vst3: zkomp.FeatureSpec = .{
         .id = "VST3",
         .description = "The VST3 plug-in and its factory presets",
     };
-    const au: kompouz.FeatureSpec = .{
+    const au: zkomp.FeatureSpec = .{
         .id = "AU",
         .title = "Audio Unit",
         .description = "The Audio Unit plug-in",
     };
-    const clap: kompouz.FeatureSpec = .{
+    const clap: zkomp.FeatureSpec = .{
         .id = "CLAP",
         .description = "The CLAP plug-in",
     };
 
-    const vst3_bundle: kompouz.DirectoryImport = .{
+    const vst3_bundle: zkomp.DirectoryImport = .{
         .source = payload.path(b, name ++ ".vst3"),
         .directory = "VST3BUNDLE",
         .feature = vst3.id,
         .prefix = "Vst3",
         .include_symlinks = mac,
     };
-    const presets: kompouz.DirectoryImport = .{
+    const presets: zkomp.DirectoryImport = .{
         .source = b.path("payload/presets"),
         .directory = "PRESETS",
         .feature = vst3.id,
@@ -61,7 +61,7 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
         .include_symlinks = mac,
     };
 
-    return kompouz.defineProduct(b, .{
+    return zkomp.defineProduct(b, .{
         .product = .{
             .name = name,
             .manufacturer = vendor,

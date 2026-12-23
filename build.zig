@@ -65,7 +65,7 @@ pub fn defineProduct(b: *Build, product: ProductDefinition) Build.LazyPath {
     _ = sources.add("glob.zig", @embedFile("src/glob.zig"));
 
     const renderer = b.addExecutable(.{
-        .name = "kompouz-render",
+        .name = "zkomp-render",
         .root_module = b.createModule(.{
             .root_source_file = source,
             .target = b.graph.host,
@@ -158,8 +158,8 @@ pub fn build(b: *Build) void {
     });
     test_step.dependOn(&b.addRunArtifact(definition_tests).step);
 
-    const name = "Kompouz Example";
-    const message = b.addWriteFiles().add("message.txt", "Hello from Kompouz!\n");
+    const name = "zkomp Example";
+    const message = b.addWriteFiles().add("message.txt", "Hello from zkomp!\n");
 
     const assets = b.addWriteFiles();
     _ = assets.add("docs/help.txt", "Example documentation.\n");
@@ -168,7 +168,7 @@ pub fn build(b: *Build) void {
     const culture = "ja-JP";
     const strings = b.addWriteFiles();
     _ = strings.add(culture ++ ".json",
-        \\{"strings":{"MainFeature":"Kompouz サンプル"}}
+        \\{"strings":{"MainFeature":"zkomp サンプル"}}
     );
 
     for (std.meta.tags(InstallerTarget)) |target| {
@@ -198,7 +198,7 @@ pub fn build(b: *Build) void {
                 .include_symlinks = target != .msi,
             }},
             .media = if (target == .msi) .{ .layout = .external, .cabinet = "example.cab" } else null,
-            .macos = if (target != .msi) .{ .pkg = .{ .identifier = "example.kompouz" } } else null,
+            .macos = if (target != .msi) .{ .pkg = .{ .identifier = "example.zkomp" } } else null,
         });
 
         const installer = addInstaller(b, .{

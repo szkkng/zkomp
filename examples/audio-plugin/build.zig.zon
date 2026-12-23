@@ -4,7 +4,7 @@
     .fingerprint = 0xeb6126328e7ecfca,
     .minimum_zig_version = "0.18.0-dev.1936+475c4cee8",
     .dependencies = .{
-        .kompouz = .{ .path = "../.." },
+        .zkomp = .{ .path = "../.." },
     },
     .paths = .{
         "build.zig",
