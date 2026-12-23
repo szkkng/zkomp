@@ -13,6 +13,14 @@ pub const InstallerOptions = struct {
     /// Base filename without the target extension.
     name: []const u8 = "installer",
     target: InstallerTarget = .msi,
+    /// A single culture, such as "ja-JP".
+    /// For multiple languages, call `addInstaller` once per culture and use
+    /// `.install_subdir = culture` to keep companion files separate.
+    culture: ?[]const u8 = null,
+    /// Directory containing <culture>.json files.
+    strings: ?Build.LazyPath = null,
+    /// Path to the signing configuration file.
+    signing: ?Build.LazyPath = null,
     install_dir: Build.InstallDir = .prefix,
     install_subdir: []const u8 = "",
 };
@@ -50,6 +58,20 @@ pub fn addInstaller(b: *Build, options: InstallerOptions) Installer {
         .suffix = b.fmt("{c}{s}", .{ std.fs.path.sep, filename }),
     });
 
+    if (options.culture) |culture| {
+        if (culture.len == 0 or std.mem.findScalar(u8, culture, ',') != null)
+            @panic("expected a single Kompou culture");
+        run.addArgs(&.{ "--culture", culture });
+    }
+    if (options.strings) |strings| {
+        run.addArg("--strings");
+        run.addDirectoryArg2(strings, .{ .make_absolute = true });
+    }
+    if (options.signing) |signing| {
+        run.addArg("--signing");
+        run.addFileArg2(signing, .{ .make_absolute = true });
+    }
+
     // tmp only tracks directory creation.
     // Make consumers wait for Kompou to finish writing the files.
     const package = b.addMutateFiles(tmp);
@@ -77,6 +99,13 @@ pub fn build(b: *Build) void {
     const package_step = b.step("package", "Copy the example installers to the install prefix");
     const name = "Kompouz Example";
 
+    // Use a non-default culture to catch a missing --culture.
+    const culture = "ja-JP";
+    const strings = b.addWriteFiles();
+    _ = strings.add(culture ++ ".json",
+        \\{"strings":{"MainFeature":"Kompouz サンプル"}}
+    );
+
     for (std.meta.tags(InstallerTarget)) |target| {
         const json = std.json.Stringify.valueAlloc(b.allocator, .{
             .product = .{
@@ -91,7 +120,7 @@ pub fn build(b: *Build) void {
                     .name = name,
                 },
             },
-            .features = .{ .Main = .{ .title = name } },
+            .features = .{ .Main = .{ .title = "!(loc.MainFeature)" } },
             .components = .{
                 .Message = .{
                     .directory = "App",
@@ -109,6 +138,8 @@ pub fn build(b: *Build) void {
             .definition = files.add("installer.json", json),
             .name = name,
             .target = target,
+            .culture = culture,
+            .strings = strings.getDirectory(),
         });
         package_step.dependOn(installer.install_step);
         test_step.dependOn(&b.addCheckFile(installer.output, .{}).step);
