@@ -1,0 +1,14 @@
+.{
+    .name = .audio_plugin,
+    .version = "0.0.1",
+    .fingerprint = 0xeb6126328e7ecfca,
+    .minimum_zig_version = "0.18.0-dev.1936+475c4cee8",
+    .dependencies = .{
+        .kompouz = .{ .path = "../.." },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "payload",
+    },
+}
