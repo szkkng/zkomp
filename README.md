@@ -29,6 +29,7 @@ zkomp provides `defineProduct` and `addInstaller` for use in `build.zig`.
 const zkomp = @import("zkomp");
 
 const exe = b.addExecutable(.{ .name = "MyApp", .root_module = your_module });
+b.installArtifact(exe);
 
 const definition = zkomp.defineProduct(b, .{
     .product = .{
@@ -53,10 +54,11 @@ const definition = zkomp.defineProduct(b, .{
 });
 
 const installer = zkomp.addInstaller(b, .{ .definition = definition });
-b.getInstallStep().dependOn(installer.install_step);
+const package_step = b.step("package", "Build the installer");
+package_step.dependOn(installer.install_step);
 ```
 
-Then run `zig build`.
+Then run `zig build package`.
 
 See the [audio plug-in example](examples/audio-plugin/build.zig) for a complete
 `build.zig` that produces MSI, PKG, and DMG files.

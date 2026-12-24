@@ -7,6 +7,7 @@ const name = "Example Synth";
 const vendor = "Kompou examples";
 
 pub fn build(b: *std.Build) void {
+    const package_step = b.step("package", "Build all installers");
     const windows = definePlugin(b, .windows);
     const macos = definePlugin(b, .macos);
 
@@ -23,7 +24,7 @@ pub fn build(b: *std.Build) void {
         const format = @tagName(target);
         const step = b.step(format, b.fmt("Build {s}.{s}", .{ name, format }));
         step.dependOn(installer.install_step);
-        b.getInstallStep().dependOn(step);
+        package_step.dependOn(step);
     }
 }
 
