@@ -36,26 +36,87 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
         .id = "VST3",
         .description = "The VST3 plug-in and its factory presets",
     };
+    const vst3_folder: zkomp.DirectorySpec = .{
+        .id = "VST3FOLDER",
+        .parent = StandardDirectory.CommonFiles64Folder,
+        .name = "VST3",
+    };
+    const vst3_bundle: zkomp.DirectorySpec = .{
+        .id = "VST3BUNDLE",
+        .parent = if (mac) MacFolder.MacVST3Folder else vst3_folder.id,
+        .name = name ++ ".vst3",
+    };
+    const vst3_files: zkomp.DirectoryImport = .{
+        .source = payload.path(b, vst3_bundle.name),
+        .directory = vst3_bundle.id,
+        .feature = vst3.id,
+        .prefix = "Vst3",
+        .include_symlinks = mac,
+    };
+
     const au: zkomp.FeatureSpec = .{
         .id = "AU",
         .title = "Audio Unit",
         .description = "The Audio Unit plug-in",
     };
+    const au_bundle: zkomp.DirectorySpec = .{
+        .id = "AUBUNDLE",
+        .parent = MacFolder.MacComponentsFolder,
+        .name = name ++ ".component",
+    };
+    const au_files: zkomp.DirectoryImport = .{
+        .source = payload.path(b, au_bundle.name),
+        .directory = au_bundle.id,
+        .feature = au.id,
+        .prefix = "Au",
+    };
+
     const clap: zkomp.FeatureSpec = .{
         .id = "CLAP",
         .description = "The CLAP plug-in",
     };
+    const clap_name = name ++ ".clap";
+    const clap_source = payload.path(b, clap_name);
+    const clap_dir: zkomp.DirectorySpec = if (mac) .{
+        .id = "CLAPBUNDLE",
+        .parent = MacFolder.MacCLAPFolder,
+        .name = clap_name,
+    } else .{
+        .id = "CLAPFOLDER",
+        .parent = StandardDirectory.CommonFiles64Folder,
+        .name = "CLAP",
+    };
+    const clap_files: zkomp.DirectoryImport = .{
+        .source = clap_source,
+        .directory = clap_dir.id,
+        .feature = clap.id,
+        .prefix = "Clap",
+    };
+    const clap_file: zkomp.ComponentSpec = .{
+        .id = "Clap",
+        .directory = clap_dir.id,
+        .feature = clap.id,
+        .file = clap_source,
+    };
 
-    const vst3_bundle: zkomp.DirectoryImport = .{
-        .source = payload.path(b, name ++ ".vst3"),
-        .directory = "VST3BUNDLE",
-        .feature = vst3.id,
-        .prefix = "Vst3",
-        .include_symlinks = mac,
+    const presets_root: zkomp.DirectorySpec = .{
+        .id = "PRESETSROOT",
+        .parent = StandardDirectory.CommonAppDataFolder,
+        .name = "VST3 Presets",
+    };
+    const presets_vendor: zkomp.DirectorySpec = .{
+        .id = "PRESETSVENDOR",
+        .parent = if (mac) MacFolder.MacAudioPresetsFolder else presets_root.id,
+        .name = vendor,
+    };
+    const presets_dir: zkomp.DirectorySpec = .{
+        .id = "PRESETS",
+        .parent = presets_vendor.id,
+        .name = name,
     };
     const presets: zkomp.DirectoryImport = .{
         .source = b.path("payload/presets"),
-        .directory = "PRESETS",
+        .directory = presets_dir.id,
         .feature = vst3.id,
         .prefix = "Presets",
         .include_symlinks = mac,
@@ -70,89 +131,34 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
             .scope = .per_machine,
         },
         .directories = if (mac) &.{
-            .{
-                .id = "VST3BUNDLE",
-                .parent = MacFolder.MacVST3Folder,
-                .name = name ++ ".vst3",
-            },
-            .{
-                .id = "AUBUNDLE",
-                .parent = MacFolder.MacComponentsFolder,
-                .name = name ++ ".component",
-            },
-            .{
-                .id = "CLAPBUNDLE",
-                .parent = MacFolder.MacCLAPFolder,
-                .name = name ++ ".clap",
-            },
-            .{
-                .id = "PRESETSVENDOR",
-                .parent = MacFolder.MacAudioPresetsFolder,
-                .name = vendor,
-            },
-            .{
-                .id = "PRESETS",
-                .parent = "PRESETSVENDOR",
-                .name = name,
-            },
+            vst3_bundle,
+            au_bundle,
+            clap_dir,
+            presets_vendor,
+            presets_dir,
         } else &.{
-            .{
-                .id = "VST3FOLDER",
-                .parent = StandardDirectory.CommonFiles64Folder,
-                .name = "VST3",
-            },
-            .{
-                .id = "VST3BUNDLE",
-                .parent = "VST3FOLDER",
-                .name = name ++ ".vst3",
-            },
-            .{
-                .id = "CLAPFOLDER",
-                .parent = StandardDirectory.CommonFiles64Folder,
-                .name = "CLAP",
-            },
-            .{
-                .id = "PRESETSROOT",
-                .parent = StandardDirectory.CommonAppDataFolder,
-                .name = "VST3 Presets",
-            },
-            .{
-                .id = "PRESETSVENDOR",
-                .parent = "PRESETSROOT",
-                .name = vendor,
-            },
-            .{
-                .id = "PRESETS",
-                .parent = "PRESETSVENDOR",
-                .name = name,
-            },
+            vst3_folder,
+            vst3_bundle,
+            clap_dir,
+            presets_root,
+            presets_vendor,
+            presets_dir,
         },
-        .features = if (mac) &.{ vst3, au, clap } else &.{ vst3, clap },
+        .features = if (mac) &.{
+            vst3,
+            au,
+            clap,
+        } else &.{ vst3, clap },
 
         .imports = if (mac) &.{
-            vst3_bundle,
-            .{
-                .source = payload.path(b, name ++ ".component"),
-                .directory = "AUBUNDLE",
-                .feature = au.id,
-                .prefix = "Au",
-            },
-            .{
-                .source = payload.path(b, name ++ ".clap"),
-                .directory = "CLAPBUNDLE",
-                .feature = clap.id,
-                .prefix = "Clap",
-            },
+            vst3_files,
+            au_files,
+            clap_files,
             presets,
-        } else &.{ vst3_bundle, presets },
+        } else &.{ vst3_files, presets },
 
         // CLAP is a bundle on macOS and a single file on Windows.
-        .components = if (mac) &.{} else &.{.{
-            .id = "Clap",
-            .directory = "CLAPFOLDER",
-            .feature = clap.id,
-            .file = payload.path(b, name ++ ".clap"),
-        }},
+        .components = if (mac) &.{} else &.{clap_file},
 
         .macos = if (mac) .{
             .pkg = .{
