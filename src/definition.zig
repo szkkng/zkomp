@@ -1362,7 +1362,7 @@ pub const CustomTableSpec = struct {
     }
 
     /// Writes rows as an array of objects.
-    pub fn writeRows(rows: []const Row, e: *json.Emitter) json.Error!void {
+    fn writeRows(rows: []const Row, e: *json.Emitter) json.Error!void {
         try e.jw.beginArray();
         for (rows) |row| {
             try e.jw.beginObject();
