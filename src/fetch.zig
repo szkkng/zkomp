@@ -1,4 +1,5 @@
 //! Download and verify the Kompou CLI for the build host.
+const std = @import("std");
 const builtin = @import("builtin");
 
 const Dir = std.Io.Dir;
@@ -52,12 +53,7 @@ pub fn main(init: std.process.Init) !void {
             const path = try arena.print("{s}/bin/kompou", .{name});
             try run(io, &.{ "tar", "-xzf", archive, "-C", dir, "--strip-components=2", path });
         },
-        .windows => {
-            // Git Bash can put GNU tar ahead of the Windows tar that supports ZIP files.
-            const system = try std.unicode.wtf16LeToWtf8Alloc(arena, std.os.windows.getSystemDirectoryWtf16Le());
-            const tar = try Dir.path.join(arena, &.{ system, "tar.exe" });
-            try run(io, &.{ tar, "-xf", archive, "-C", dir, "kompou.exe" });
-        },
+        .windows => try extractWindowsCli(io, archive, output),
         .macos => {
             const mount = try Dir.path.join(arena, &.{ dir, "volume" });
             try cwd.createDirPath(io, mount);
@@ -72,6 +68,35 @@ pub fn main(init: std.process.Init) !void {
         },
         else => unreachable,
     }
+}
+
+// Windows tar can fail on unrelated UTF-8 filenames even when extracting a single file.
+fn extractWindowsCli(io: std.Io, archive: String, output: String) !void {
+    const file = try Dir.cwd().openFile(io, archive, .{});
+    defer file.close(io);
+
+    var read_buffer: [16 * 1024]u8 = undefined;
+    var reader = file.reader(io, &read_buffer);
+    var entries = try std.zip.Iterator.init(&reader);
+
+    const cli = "kompou.exe";
+    var name_buffer: [cli.len]u8 = undefined;
+    while (try entries.next()) |entry| {
+        if (entry.filename_len != cli.len) continue;
+        const name = try entry.getFilename(&reader, &name_buffer, .{});
+        if (!std.mem.eql(u8, name, cli)) continue;
+
+        var exe = try Dir.cwd().createFileAtomic(io, output, .{ .replace = true });
+        defer exe.deinit(io);
+
+        var write_buffer: [16 * 1024]u8 = undefined;
+        var writer = exe.file.writer(io, &write_buffer);
+        try entry.extractTo(&reader, &writer.interface);
+        try writer.flush();
+        return exe.replace(io);
+    }
+
+    return error.KompouExeNotFound;
 }
 
 fn verify(io: std.Io, path: String, expected: String) !void {

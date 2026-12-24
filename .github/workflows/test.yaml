@@ -15,18 +15,31 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: cachix/install-nix-action@v32.1.1
-      - run: nix develop --no-update-lock-file -c zig fmt --check .
-      - run: nix develop --no-update-lock-file -c zig build test
+      - uses: mlugg/setup-zig@v2.2.1
+      - run: zig fmt --check .
+
+      - name: Fetch Kompou
+        shell: bash
+        run: |
+          zig build fetch
+          echo "$GITHUB_WORKSPACE/zig-out/bin" >> "$GITHUB_PATH"
+
+      - run: zig build test
+
       - name: Package the minimal example
-        run: nix develop ../.. --no-update-lock-file -c zig build package
+        run: zig build package
         working-directory: examples/minimal
+
       - name: Package the audio plug-in example
-        run: nix develop ../.. --no-update-lock-file -c zig build package
+        run: zig build package
         working-directory: examples/audio-plugin
