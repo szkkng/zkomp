@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["schedule:weekly", "customManagers:githubActionsVersions"],
+  "enabledManagers": ["github-actions", "custom.regex"],
+  "minimumReleaseAge": "7 days",
+  "packageRules": [
+    {
+      "matchPackageNames": ["github/gh-actions-lock"],
+      "overrideDatasource": "github-tags",
+      "versioning": "regex:^verify/v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    }
+  ]
+}

@@ -35,21 +35,6 @@ pub fn build(b: *std.Build) void {
     });
     b.step("docs", "Generate API documentation").dependOn(&docs_install.step);
 
-    const fetch = b.addRunArtifact(b.addExecutable(.{
-        .name = "fetch-kompou",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/fetch.zig"),
-            .target = b.graph.host,
-        }),
-    }));
-
-    fetch.addFileArg2(b.path("kompou.json"), .{});
-    const cli = if (b.graph.host.result.os.tag == .windows) "kompou.exe" else "kompou";
-    const binary = fetch.addOutputFileArg2(cli, .{ .make_absolute = true });
-
-    b.step("fetch", "Fetch the pinned Kompou CLI into the bin directory")
-        .dependOn(&b.addInstallBinFile(binary, cli).step);
-
     const test_step = b.step("test", "Run unit tests and check the example installers");
     const package_step = b.step("package", "Copy the example installers to the install prefix");
 

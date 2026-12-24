@@ -11,7 +11,7 @@ Zig build integration for [Kompou](https://github.com/cocotone/kompou).
 ## Requirements
 
 - Zig 0.18.0-dev
-- Kompou CLI on `PATH` ([tested version](kompou.json))
+- [Kompou CLI](https://github.com/cocotone/kompou/blob/main/docs/install.md) v1.3.x
 
 ## Usage
 
