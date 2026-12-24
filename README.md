@@ -58,7 +58,7 @@ const package_step = b.step("package", "Build the installer");
 package_step.dependOn(installer.install_step);
 ```
 
-Then run `zig build package`.
+Then run `zig build package`. See the [examples](examples/) for full build scripts.
 
 ## License
 
