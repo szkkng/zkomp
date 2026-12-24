@@ -60,9 +60,6 @@ package_step.dependOn(installer.install_step);
 
 Then run `zig build package`.
 
-See the [audio plug-in example](examples/audio-plugin/build.zig) for a complete
-`build.zig` that produces MSI, PKG, and DMG files.
-
 ## License
 
 MIT.

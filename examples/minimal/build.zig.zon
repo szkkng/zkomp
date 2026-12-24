@@ -1,0 +1,14 @@
+.{
+    .name = .minimal,
+    .version = "0.0.1",
+    .fingerprint = 0x4037f28a6d8a18bc,
+    .minimum_zig_version = "0.18.0-dev.1936+475c4cee8",
+    .dependencies = .{
+        .zkomp = .{ .path = "../.." },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "main.zig",
+    },
+}

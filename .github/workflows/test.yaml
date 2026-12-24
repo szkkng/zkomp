@@ -24,5 +24,9 @@ jobs:
       - uses: cachix/install-nix-action@v32.1.1
       - run: nix develop --no-update-lock-file -c zig fmt --check .
       - run: nix develop --no-update-lock-file -c zig build test
-      - run: nix develop ../.. --no-update-lock-file -c zig build package
+      - name: Package the minimal example
+        run: nix develop ../.. --no-update-lock-file -c zig build package
+        working-directory: examples/minimal
+      - name: Package the audio plug-in example
+        run: nix develop ../.. --no-update-lock-file -c zig build package
         working-directory: examples/audio-plugin
