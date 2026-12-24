@@ -21,6 +21,20 @@ pub const addInstaller = root.addInstaller;
 pub fn build(b: *std.Build) void {
     if (!b.package.isRoot()) return;
 
+    const docs = b.addObject(.{
+        .name = "zkomp",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/root.zig"),
+            .target = b.graph.host,
+        }),
+    });
+    const docs_install = b.addInstallDirectory(.{
+        .source_dir = docs.getEmittedDocs(),
+        .install_dir = .prefix,
+        .install_subdir = "docs",
+    });
+    b.step("docs", "Generate API documentation").dependOn(&docs_install.step);
+
     const fetch = b.addRunArtifact(b.addExecutable(.{
         .name = "fetch-kompou",
         .root_module = b.createModule(.{

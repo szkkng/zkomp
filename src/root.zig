@@ -1,3 +1,8 @@
+//! Build MSI, PKG, and DMG installers with Kompou from `build.zig`.
+//!
+//! See `definition` for all installer options and the
+//! [examples](https://github.com/szkkng/zkomp/tree/main/examples) for complete build scripts.
+
 const std = @import("std");
 const Build = std.Build;
 const json = @import("json.zig");
@@ -14,30 +19,36 @@ pub const FileSpec = definition.FileSpec;
 pub const win_dir = definition.win_dir;
 pub const mac_dir = definition.mac_dir;
 
+/// Output format for `addInstaller`.
 pub const InstallerTarget = enum {
     msi,
     pkg,
     dmg,
 };
 
+/// Options for `kompou build`.
 pub const InstallerOptions = struct {
     /// Path to the JSON installer definition.
     definition: Build.LazyPath,
     /// Base filename without the target extension.
     name: []const u8 = "installer",
+    /// Installer format and filename extension.
     target: InstallerTarget = .msi,
     /// A single culture, such as "ja-JP".
     /// For multiple languages, call `addInstaller` once per culture and use
     /// `.install_subdir = culture` to keep companion files separate.
     culture: ?[]const u8 = null,
-    /// Directory containing <culture>.json files.
+    /// Directory containing `<culture>.json` files.
     strings: ?Build.LazyPath = null,
     /// Path to the signing configuration file.
     signing: ?Build.LazyPath = null,
+    /// Destination for the installer and its companion files.
     install_dir: Build.InstallDir = .prefix,
+    /// Subdirectory relative to `install_dir`.
     install_subdir: []const u8 = "",
 };
 
+/// Steps and output paths returned by `addInstaller`.
 pub const Installer = struct {
     /// Runs Kompou to build the installer.
     build_step: *Build.Step,
@@ -86,6 +97,7 @@ pub fn defineProduct(b: *Build, product: ProductDefinition) Build.LazyPath {
     return output;
 }
 
+/// Adds steps to run `kompou build` and install its outputs.
 pub fn addInstaller(b: *Build, options: InstallerOptions) Installer {
     const name = options.name;
     if (name.len == 0 or std.mem.eql(u8, name, ".") or std.mem.eql(u8, name, "..") or
