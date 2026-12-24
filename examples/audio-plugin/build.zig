@@ -32,7 +32,6 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
     const mac = platform == .macos;
     const payload = b.path(if (mac) "payload/macos" else "payload/windows");
 
-    // Each format is a separate choice in the installer.
     const vst3: zkomp.FeatureSpec = .{
         .id = "VST3",
         .description = "The VST3 plug-in and its factory presets",
@@ -130,7 +129,6 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
         },
         .features = if (mac) &.{ vst3, au, clap } else &.{ vst3, clap },
 
-        // CLAP is a bundle on macOS and a single file on Windows.
         .imports = if (mac) &.{
             vst3_bundle,
             .{
@@ -148,6 +146,7 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
             presets,
         } else &.{ vst3_bundle, presets },
 
+        // CLAP is a bundle on macOS and a single file on Windows.
         .components = if (mac) &.{} else &.{.{
             .id = "Clap",
             .directory = "CLAPFOLDER",
