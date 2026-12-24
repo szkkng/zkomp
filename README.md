@@ -6,7 +6,7 @@ Zig build integration for [Kompou](https://github.com/cocotone/kompou).
 - Direct packaging of Zig build outputs via `std.Build.LazyPath`
 - MSI, PKG, and DMG generation from a single `build.zig`
 
-**Work in progress.** The code still needs more thorough testing and some cleanup.
+**Experimental.** Installer generation works but needs more real-world testing.
 
 ## Requirements
 
