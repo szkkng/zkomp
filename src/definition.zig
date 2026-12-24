@@ -1,14 +1,16 @@
 //! Installer definitions adapted from Kompou 1.3.2 (types/msi.d.ts). See NOTICE.
 //!
-//! Field names and enum tags use snake_case. IDs, MSI table names and column
-//! names keep their spelling. For objects keyed by ID, supply a slice of entries
-//! with an `id` field. Unset options and empty optional lists are omitted.
+//! Field names and enum tags use `snake_case`. IDs, registry roots, MSI table names,
+//! and column names retain their original spelling.
+//!
+//! For slices that encode JSON objects, each entry supplies its key through
+//! a field such as `id`. The encoder omits `null` options and empty lists that
+//! default to `&.{}`.
 const std = @import("std");
 const LazyPath = std.Build.LazyPath;
 const json = @import("json.zig");
 
-/// A GUID such as `"{6F1D5A0E-1D2C-4B3A-9F8E-7D6C5B4A3F21}"`. Generate one
-/// with `kompou guid`.
+/// `kompou guid` generates GUIDs such as `"{6F1D5A0E-1D2C-4B3A-9F8E-7D6C5B4A3F21}"`.
 pub const Guid = []const u8;
 
 /// A product version such as "1.0.0". Major and minor are 0 to 255, build is
@@ -54,43 +56,43 @@ pub const win_dir = struct {
     pub const recent = "RecentFolder";
 };
 
-/// Folders of macOS that a `.pkg` or `.dmg` build installs into. A per-user
-/// package uses locations in the user's home directory. `mac_dir.library`
-/// is then `~/Library`. `MacPkgSpec.install_locations` replaces a folder's path.
+/// Folder IDs for macOS packages and disk images. The paths below are the
+/// per-machine defaults. For per-user packages, `mac_dir.library` resolves to
+/// `~/Library`. `MacPkgSpec.install_locations` overrides the default paths.
 pub const mac_dir = struct {
-    /// /Applications
+    /// `/Applications`
     pub const applications = "MacApplicationsFolder";
-    /// /Applications/Utilities
+    /// `/Applications/Utilities`
     pub const utilities = "MacUtilitiesFolder";
-    /// /Library
+    /// `/Library`
     pub const library = "MacLibraryFolder";
-    /// /Library/Application Support
+    /// `/Library/Application Support`
     pub const application_support = "MacApplicationSupportFolder";
-    /// /Library/Audio/Plug-Ins
+    /// `/Library/Audio/Plug-Ins`
     pub const audio_plugins = "MacAudioPlugInsFolder";
-    /// /Library/Audio/Plug-Ins/Components (Audio Units)
+    /// `/Library/Audio/Plug-Ins/Components` (Audio Units)
     pub const components = "MacComponentsFolder";
-    /// /Library/Audio/Plug-Ins/VST3
+    /// `/Library/Audio/Plug-Ins/VST3`
     pub const vst3 = "MacVST3Folder";
-    /// /Library/Audio/Plug-Ins/VST
+    /// `/Library/Audio/Plug-Ins/VST`
     pub const vst = "MacVSTFolder";
-    /// /Library/Audio/Plug-Ins/CLAP
+    /// `/Library/Audio/Plug-Ins/CLAP`
     pub const clap = "MacCLAPFolder";
-    /// /Library/Application Support/Avid/Audio/Plug-Ins
+    /// `/Library/Application Support/Avid/Audio/Plug-Ins`
     pub const aax = "MacAAXFolder";
-    /// /Library/Audio/Presets
+    /// `/Library/Audio/Presets`
     pub const audio_presets = "MacAudioPresetsFolder";
-    /// /Library/Fonts
+    /// `/Library/Fonts`
     pub const fonts = "MacFontsFolder";
-    /// /Library/Frameworks
+    /// `/Library/Frameworks`
     pub const frameworks = "MacFrameworksFolder";
-    /// /Library/Preferences
+    /// `/Library/Preferences`
     pub const preferences = "MacPreferencesFolder";
-    /// /Library/LaunchAgents
+    /// `/Library/LaunchAgents`
     pub const launch_agents = "MacLaunchAgentsFolder";
-    /// /Library/LaunchDaemons (per-machine packages only)
+    /// `/Library/LaunchDaemons` (per-machine packages only)
     pub const launch_daemons = "MacLaunchDaemonsFolder";
-    /// /usr/local/bin (per-machine packages only)
+    /// `/usr/local/bin` (per-machine packages only)
     pub const usr_local_bin = "MacUsrLocalBinFolder";
 };
 
@@ -142,8 +144,7 @@ pub const ProductDefinition = struct {
     product: ProductInfo,
     /// Add/Remove Programs properties for Windows.
     arp: ?ArpInfo = null,
-    /// Major upgrades are enabled with a downgrade error message by default.
-    /// Set `.disabled` to disable them.
+    /// Major upgrades are enabled by default and show an error on downgrade.
     major_upgrade: ?MajorUpgrade = null,
     /// Storage of files for the MSI target.
     media: ?MediaInfo = null,
@@ -153,10 +154,10 @@ pub const ProductDefinition = struct {
     features: []const FeatureSpec = &.{},
     /// Files and other resources grouped into installation units.
     components: []const ComponentSpec = &.{},
-    /// Import directory contents at build time with `defineProduct`.
+    /// Directories that `defineProduct` expands at build time.
     imports: []const DirectoryImport = &.{},
-    /// Property table entries with string or numeric values. Set identity properties
-    /// such as ProductName and ProductVersion in `product`.
+    /// Property table entries with string or numeric values. Identity properties
+    /// such as ProductName and ProductVersion come from `product`.
     properties: []const Property = &.{},
     /// Public properties added to SecureCustomProperties and passed to the
     /// elevated part of the installation.
@@ -165,7 +166,7 @@ pub const ProductDefinition = struct {
     /// install log. Deferred script actions whose `data` references one of
     /// them hide their data too.
     hidden_properties: []const []const u8 = &.{},
-    /// Stop the installation with the given message if the MSI condition is false.
+    /// A failed MSI condition stops installation and displays its message.
     launch_conditions: []const LaunchCondition = &.{},
     /// AppSearch locators keyed by the uppercase property that receives each result.
     searches: []const SearchSpec = &.{},
@@ -181,17 +182,18 @@ pub const ProductDefinition = struct {
     sequences: Sequences = .{},
     /// Raw rows for existing MSI tables and definitions of custom tables.
     tables: TablesSpec = .{},
-    /// Omit the dialogs to show only the basic progress UI.
+    /// Without a dialog set, the installer shows only the basic progress UI.
     ui: ?UiSpec = null,
-    /// Select files to sign and how to handle existing signatures. Signing only runs
+    /// Files to sign and how to handle existing signatures. Signing only runs
     /// when `--signing` supplies the separate signing configuration and identity.
     signing: ?SigningPolicy = null,
     /// Package and disk image settings for the `pkg` and `dmg` targets. MSI ignores these.
     macos: ?MacosSpec = null,
 
     /// Encodes the definition as Kompou JSON. The caller owns the returned slice.
-    /// Pass absolute paths with `b.graph.cwdRelativePath(absolute_path)`.
-    /// Directory imports and unresolved paths return `error.UnresolvedPath`. Use `defineProduct` for these.
+    /// Only absolute paths from `b.graph.cwdRelativePath` can be encoded directly.
+    /// Directory imports and unresolved paths cause `error.UnresolvedPath`.
+    /// `defineProduct` resolves both at build time.
     pub fn toJson(self: *const ProductDefinition, allocator: std.mem.Allocator) ![]u8 {
         return json.encode(allocator, self);
     }
@@ -206,9 +208,9 @@ pub const ProductInfo = struct {
     /// ProductVersion. Major and minor are 0 to 255, build is 0 to 65535.
     /// Windows Installer ignores a fourth field when comparing versions.
     version: ProductVersion,
-    /// Generate this GUID once per product line and keep it across releases.
+    /// All releases of a product line share this GUID.
     upgrade_code: Guid,
-    /// Omit to let Kompou derive ProductCode from the upgrade code, version and platform.
+    /// By default, Kompou derives ProductCode from the upgrade code, version, and platform.
     product_code: ?Guid = null,
     /// ProductLanguage (LCID). Defaults to the build culture, or 1033 for en-US.
     /// Without `--culture`, this selects the culture (1041 for ja-JP).
@@ -266,7 +268,6 @@ pub const ArpInfo = struct {
 /// Major upgrades use the Upgrade table with FindRelatedProducts and
 /// RemoveExistingProducts.
 pub const MajorUpgrade = union(enum) {
-    /// No major upgrades.
     disabled,
     enabled: Options,
 
@@ -320,12 +321,12 @@ pub const MediaInfo = struct {
     max_cabinet_files: ?u16 = null,
 
     pub const Layout = enum {
-        /// Store cabinets inside the MSI for single-file distribution (2 GB total).
+        /// The MSI contains the cabinets, so the package is a single file (2 GB maximum).
         embedded,
-        /// Store cabinets next to the MSI. Distribute the whole directory.
-        /// Use this for packages larger than 2 GB.
+        /// The cabinets ship next to the MSI, so distribution requires the entire
+        /// directory. This layout supports packages larger than 2 GB.
         external,
-        /// Keep loose files in a directory tree next to the MSI.
+        /// The files remain uncompressed in a directory tree next to the MSI.
         uncompressed,
     };
 
@@ -389,9 +390,9 @@ pub const FeatureSpec = struct {
     };
 };
 
-/// Import the contents of a directory, with one component per file.
-/// Subdirectories are generated automatically.
-/// Declare the destination directory separately in `directories`.
+/// `defineProduct` creates one component per imported file and generates
+/// subdirectories automatically. The destination directory is defined
+/// separately in `ProductDefinition.directories`.
 pub const DirectoryImport = struct {
     source: LazyPath,
     directory: []const u8,
@@ -399,7 +400,7 @@ pub const DirectoryImport = struct {
 
     /// Start of the generated IDs. Defaults to the source folder name, or
     /// "files" for a generated root whose name may be a cache hash.
-    /// Use distinct prefixes when importing folders with the same name.
+    /// Distinct prefixes prevent ID collisions when source folders share a name.
     prefix: ?[]const u8 = null,
     win64: ?bool = null,
 
@@ -408,10 +409,10 @@ pub const DirectoryImport = struct {
     /// "/" matches names at any depth. Excluding a folder skips its contents.
     /// Matching is case-insensitive for ASCII.
     exclude: []const []const u8 = &.{},
-    /// Only import files matching one of these patterns. An empty list matches none.
+    /// Only matching files are imported. An empty list matches none.
     include: ?[]const []const u8 = null,
 
-    /// Apply these attributes to every imported file.
+    /// Attributes shared by all imported files.
     file: ?struct {
         vital: ?bool = null,
         read_only: ?bool = null,
@@ -421,7 +422,7 @@ pub const DirectoryImport = struct {
         font: ?FileSpec.Font = null,
     } = null,
 
-    /// Apply these attributes to every generated component.
+    /// Attributes shared by all generated components.
     component: ?struct {
         condition: ?[]const u8 = null,
         permanent: ?bool = null,
@@ -430,7 +431,7 @@ pub const DirectoryImport = struct {
         transitive: ?bool = null,
     } = null,
 
-    /// Include symbolic links without following them.
+    /// Includes symbolic links without following them.
     include_symlinks: bool = true,
 
     pub fn jsonWrite(self: DirectoryImport, e: *json.Emitter) json.Error!void {
@@ -452,8 +453,8 @@ pub const DirectoryImport = struct {
 
 /// Component table row with the resources it owns.
 ///
-/// A single-file component uses its file as the key path. For multiple
-/// resources, mark a single file or registry value with `key_path`.
+/// A single-file component uses its file as the key path. For a component with
+/// multiple resources, exactly one file or registry value has `key_path` set to true.
 pub const ComponentSpec = struct {
     id: []const u8,
     /// A directory ID or a constant from `win_dir` or `mac_dir`.
@@ -464,7 +465,7 @@ pub const ComponentSpec = struct {
     /// Additional features. Kompou combines this list with `feature`.
     features: []const []const u8 = &.{},
     /// Kompou derives ComponentId from the upgrade code and key path location by default.
-    /// Use `.unmanaged` to emit an explicit null GUID.
+    /// `.unmanaged` emits an explicit null GUID.
     guid: ?ComponentGuid = null,
     /// Component.Condition.
     condition: ?[]const u8 = null,
@@ -472,14 +473,15 @@ pub const ComponentSpec = struct {
     permanent: ?bool = null,
     /// Keep an existing key path file or value (msidbComponentAttributesNeverOverwrite).
     never_overwrite: ?bool = null,
-    /// Count products using the key path file in SharedDLLs (msidbComponentAttributesSharedDllRefCount).
+    /// Tracks the key path file's reference count in SharedDLLs
+    /// (msidbComponentAttributesSharedDllRefCount).
     shared_dll_ref_count: ?bool = null,
     /// Reevaluate `condition` on repair and upgrade (msidbComponentAttributesTransitive).
     transitive: ?bool = null,
     /// Set msidbComponentAttributes64bit. Defaults to true for x64 and arm64
     /// packages unless the component is in a 32-bit folder.
     win64: ?bool = null,
-    /// A single file to install. Use `files` for per-file options.
+    /// A single file to install. `files` supports per-file options.
     file: ?LazyPath = null,
     /// Installed files with their source paths and File table attributes.
     files: []const FileSpec = &.{},
@@ -549,9 +551,9 @@ pub const FileSpec = struct {
     system: ?bool = null,
     /// File permissions. The file inherits its folder's permissions by default.
     permissions: ?Sddl = null,
-    /// Register this file using the Font table and RegisterFonts. The component must
-    /// install in `win_dir.fonts` in a per-machine package. Use `.embedded_title` for
-    /// TrueType or OpenType and `.title` for the Windows display name of a .fon file.
+    /// Registers the font through the Font table and RegisterFonts. The component
+    /// must install in `win_dir.fonts` in a per-machine package. TrueType and OpenType
+    /// fonts use `.embedded_title`. For `.fon` files, `.title` is the Windows display name.
     font: ?Font = null,
 
     pub const Font = union(enum) {
@@ -590,8 +592,8 @@ pub const RegistrySpec = struct {
     root: ?RegistryRoot = null,
     /// Key path without the root, e.g. "Software\\Example\\App".
     key: []const u8,
-    /// Omit the name for the default value of the key. Leave it unset for variants of
-    /// `value` that act on the key.
+    /// A null name selects the key's default value. Operations on the key itself
+    /// require a null name.
     name: ?[]const u8 = null,
     value: Value,
     key_path: ?bool = null,
@@ -636,12 +638,13 @@ pub const RegistrySpec = struct {
 /// uninstall without it.
 pub const RemoveRegistrySpec = struct {
     id: ?[]const u8 = null,
-    /// Defaults to HKMU, which resolves to HKLM for a machine installation and HKCU for a user installation.
+    /// Defaults to `.HKMU`, which resolves to `.HKLM` for per-machine installations
+    /// and `.HKCU` for per-user installations.
     root: ?RegistryRoot = null,
     /// Key path without the root, e.g. `Software\\Example\\Old`.
     key: []const u8,
-    /// Omit to delete the key and all subkeys. An empty name deletes the key's
-    /// default value.
+    /// A null name deletes the key and all its subkeys. An empty name deletes only
+    /// the key's default value.
     name: ?[]const u8 = null,
 };
 
@@ -666,7 +669,7 @@ pub const ShortcutSpec = struct {
     show: ?Show = null,
 
     pub const Target = union(enum) {
-        /// A File id of this package.
+        /// A file ID in this package.
         file: []const u8,
         /// A formatted path such as "[INSTALLFOLDER]app.exe".
         formatted: []const u8,
@@ -785,7 +788,8 @@ pub const ServiceSpec = struct {
     remove_on: ?ServiceEventScope = null,
     /// Waits for the service to reach the requested state. Default true.
     wait: ?bool = null,
-    /// Service access rights for starting, stopping or configuring the service (MsiLockPermissionsEx).
+    /// Access rights for starting, stopping, or configuring the service
+    /// (MsiLockPermissionsEx).
     permissions: ?Sddl = null,
 
     pub const Type = enum { own_process, share_process };
@@ -843,7 +847,7 @@ pub const VerbSpec = struct {
 pub const ExtensionSpec = struct {
     /// Without the dot, e.g. "mydoc".
     extension: []const u8,
-    /// e.g. "Vendor.Document". Needed for `description` and `icon`.
+    /// A ProgID such as `Vendor.Document` is required for `description` and `icon`.
     prog_id: ?[]const u8 = null,
     description: ?[]const u8 = null,
     /// ID of an entry in `icons`.
@@ -858,8 +862,7 @@ pub const ExtensionSpec = struct {
 /// on uninstall.
 pub const DuplicateFileSpec = struct {
     id: ?[]const u8 = null,
-    /// Use the original file ID or the ID of its
-    /// single-file component.
+    /// The original file ID or the ID of its single-file component.
     file: []const u8,
     /// A directory ID or a constant from `win_dir`. Defaults to the component's directory.
     directory: ?[]const u8 = null,
@@ -873,12 +876,12 @@ pub const DuplicateFileSpec = struct {
 /// on uninstall.
 pub const MoveFileSpec = struct {
     id: ?[]const u8 = null,
-    /// A directory id, or a property that holds the source folder.
+    /// A directory ID or a property that holds the source folder.
     source_folder: []const u8,
     /// File name or wildcard. `null` when `source_folder` holds the full
     /// path of one file.
     source_name: ?[]const u8 = null,
-    /// A directory id, or a property that holds the destination folder.
+    /// A directory ID or a property that holds the destination folder.
     dest_folder: []const u8,
     /// New name. Wildcards are not supported. Defaults to the same name.
     dest_name: ?[]const u8 = null,
@@ -888,7 +891,7 @@ pub const MoveFileSpec = struct {
 
 /// A TypeLib row registers a type library in the component's key path file.
 pub const TypeLibSpec = struct {
-    /// The uuid of the `library` statement in the .idl.
+    /// The UUID of the `library` statement in the .idl.
     lib_id: Guid,
     /// "major.minor" as in the .idl's version(...) attribute. Default "1.0".
     version: ?[]const u8 = null,
@@ -903,7 +906,7 @@ pub const TypeLibSpec = struct {
 /// file of the component.
 pub const ClassSpec = struct {
     clsid: Guid,
-    /// Defaults to `.inproc_server32` for a DLL. Use `.local_server32` for an EXE.
+    /// Defaults to `.inproc_server32` for DLLs. EXE servers use `.local_server32`.
     context: ?Context = null,
     description: ?[]const u8 = null,
     /// Versioned ProgId, e.g. "Vendor.Object.1".
@@ -1058,7 +1061,8 @@ pub const ConfigEditSpec = struct {
     value: ?Value = null,
     /// How to write the JSON value. Defaults to the type of `value`.
     type: ?Type = null,
-    /// XML namespace prefixes for the XPath, e.g. `x` for `http://schemas.microsoft.com/.NetConfiguration/v2.0`.
+    /// XML namespace prefixes used in `path`, e.g. `x` for
+    /// `http://schemas.microsoft.com/.NetConfiguration/v2.0`.
     namespaces: []const Namespace = &.{},
     /// Defaults to `.restore` to put back the previous value. Use `.keep` to retain the edit.
     on_uninstall: ?OnUninstall = null,
@@ -1250,9 +1254,9 @@ pub const Binary = struct {
     pub const json_value = "source";
 };
 
-/// Choose exactly one placement for the action in a sequence table.
+/// An action runs before or after another action, or at a fixed sequence number.
+/// Both `before` and `after` accept a custom action ID or a constant from `standard_action`.
 pub const SequencePlacement = union(enum) {
-    /// Run after a custom action or an action from `standard_action`.
     after: []const u8,
     before: []const u8,
     sequence: i16,
@@ -1323,7 +1327,7 @@ pub const Sequences = struct {
 
 /// Rows for any table.
 pub const TablesSpec = struct {
-    /// Provide columns for new tables. For existing tables, supply only the name and rows.
+    /// Existing tables need only `name` and `rows`. New tables also require `columns`.
     custom: []const CustomTableSpec = &.{},
 
     pub fn jsonWrite(self: TablesSpec, e: *json.Emitter) json.Error!void {
@@ -1455,17 +1459,19 @@ pub const CustomTableSpec = struct {
 /// files-in-use, disk space, cancel and error dialogs. Kompou warns about names
 /// from before v0.4.1 (KOMPOU1212). This enum uses the current names.
 pub const DialogSet = enum {
-    /// welcome (with the license, when given), progress, finish
+    /// Shows the welcome, progress, and finish pages. The welcome page includes
+    /// the license if one is provided.
     simple,
-    /// welcome, license, destination folder, ready, progress, finish
+    /// Shows the welcome, license, destination folder, ready, progress, and finish pages.
     folder,
-    /// welcome, license, feature tree, ready, progress, finish
+    /// Shows the welcome, license, feature tree, ready, progress, and finish pages.
     features,
-    /// welcome, license, setup type (typical, custom, complete), feature
-    /// tree, ready
+    /// After the welcome and license pages, the user chooses a typical, custom,
+    /// or complete setup. The feature tree is optional and precedes the ready page.
     setup_type,
-    /// welcome, license, who uses it (only me, everyone), folder, feature
-    /// tree, ready. Needs `ProductInfo.Scope.per_user_or_machine`.
+    /// Shows the welcome, license, scope, folder, feature tree, and ready pages.
+    /// The scope page offers installation for the current user or everyone.
+    /// Requires `ProductInfo.Scope.per_user_or_machine`.
     scope,
 };
 
@@ -1590,10 +1596,9 @@ pub const ui_page_anchor = struct {
 
 /// Installer dialogs using the Dialog, Control and ControlEvent tables.
 pub const UiSpec = struct {
-    /// Which wizard to build.
     dialogs: DialogSet,
-    /// Use an ASCII RTF license or a UTF-8 text file
-    /// (.txt or .md) converted to RTF. Omit to skip the license page.
+    /// Kompou accepts ASCII RTF and converts UTF-8 `.txt` and `.md` files to RTF.
+    /// The license page is skipped when this field is omitted.
     license: ?LazyPath = null,
     /// Uppercase ID of the directory the user can change in the folder or scope dialogs.
     /// Defaults to INSTALLFOLDER or the only top-level directory.
@@ -1604,14 +1609,14 @@ pub const UiSpec = struct {
     /// px from the left. Generated when omitted.
     dialog_bitmap: ?LazyPath = null,
     /// Defaults to the strings file's font, then Tahoma 8 or MS UI Gothic 9 for Japanese.
-    /// Kompou supplies English and Japanese text. Provide `strings/<culture>.json` for other languages.
     font: ?Font = null,
     /// Finish-page checkbox that launches an installed .exe directly or opens another file
     /// with its default application.
     launch: ?Launch = null,
     /// Formatted text for the finish page, e.g. "[ProductName] is ready."
     exit_text: ?[]const u8 = null,
-    /// Override built-in formatted text by ID. Use `{\KompouUI_Font_Title}` to select the title style.
+    /// Overrides formatted text by ID. `{\KompouUI_Font_Title}` selects the title style.
+    /// Kompou includes English and Japanese text. Other languages use `strings/<culture>.json`.
     strings: []const String = &.{},
     /// Custom pages keyed by dialog ID. Controls are laid out from top to bottom.
     /// User input goes into public properties added to SecureCustomProperties, so it
@@ -1624,8 +1629,7 @@ pub const UiSpec = struct {
     };
 
     pub const Launch = struct {
-        /// Use the file ID or the ID of a single-file
-        /// component.
+        /// The file ID or the ID of a single-file component.
         file: []const u8,
         /// Defaults to LaunchText ("&Start [ProductName]" in English).
         text: ?[]const u8 = null,
@@ -1644,7 +1648,7 @@ pub const UiSpec = struct {
     };
 
     pub const Page = struct {
-        /// Dialog id, e.g. "ServerDlg".
+        /// Dialog ID, e.g. "ServerDlg".
         id: []const u8,
         /// Insert after a page from `ui_page_anchor` or an earlier custom page. Defaults to
         /// before the ready page, or last in the simple set, where the last page
@@ -1655,7 +1659,7 @@ pub const UiSpec = struct {
         /// Banner text under the title.
         description: ?[]const u8 = null,
         /// About 170 dialog units fit, roughly six labeled edit boxes.
-        /// Use uppercase property names for user input.
+        /// User input is stored in properties with uppercase names.
         controls: []const Control,
         /// Next (or Install) is enabled only while this condition is true.
         next_condition: ?[]const u8 = null,
@@ -1670,14 +1674,13 @@ pub const UiSpec = struct {
             /// Height follows the text by default.
             lines: ?u16 = null,
         },
-        /// An edit box.
         edit: struct {
             property: []const u8,
-            /// Shown above the box. Use "&" to mark the access key.
+            /// Shown above the box. `&` marks the access key.
             label: ?[]const u8 = null,
-            /// Set the starting value here or in `properties`.
+            /// The initial value can also be set in `properties`.
             value: ?[]const u8 = null,
-            /// Mask the text and omit the value from the log (MsiHiddenProperties).
+            /// Masks the text and keeps the value out of the log (MsiHiddenProperties).
             password: ?bool = null,
             /// Most characters the user can type. Defaults to 0 (unlimited).
             max_length: ?u32 = null,
@@ -1714,30 +1717,30 @@ pub const UiSpec = struct {
 
 /// Kompou signs copies of installed files and Binary table DLLs, leaving inputs
 /// unchanged. It detects PE files by their headers and includes .ps1, .psm1,
-/// .psd1, .vbs and .wsf scripts. Add .js files explicitly through `include`.
+/// .psd1, .vbs and .wsf scripts. Signing `.js` files requires a match in `include`.
 pub const SigningPolicy = struct {
     /// Description in the signature, shown by UAC for the package. Defaults to the product name.
     description: ?[]const u8 = null,
     /// A URL with more information, stored in the signature.
     url: ?[]const u8 = null,
-    /// Sign files skipped by default, e.g. .js files. Globs are relative to the definition.
-    /// Use `*`, `?` and `**`. Patterns without `/` match a file name in any directory.
+    /// Globs for files that Kompou skips by default, such as `.js` files.
+    /// Patterns are relative to the definition and support `*`, `?`, and `**`.
+    /// A pattern without `/` matches file names in any directory.
     include: []const []const u8 = &.{},
     /// Glob patterns for source files that must never be signed, such as vendor-signed binaries.
     exclude: []const []const u8 = &.{},
-    /// Defaults to `.skip`. Use `.replace` to replace an existing signature, except on
-    /// kernel-mode drivers, or `.append` to add another signature.
+    /// Defaults to `.skip`, which preserves the existing signature.
     already_signed: ?AlreadySigned = null,
     /// Record the signer certificate for external cabinets so Windows
     /// Installer refuses a cabinet that was changed. Default true.
     verify_external_cabinets: ?bool = null,
 
     pub const AlreadySigned = enum {
-        /// Keeps the signature.
+        /// Keeps the existing signature.
         skip,
-        /// Replace the signature. Unavailable for kernel-mode drivers.
+        /// Replaces the signature. Unavailable for kernel-mode drivers.
         replace,
-        /// Adds Kompou's signature to it.
+        /// Adds Kompou's signature alongside the existing one.
         append,
     };
 };
@@ -1776,13 +1779,12 @@ pub const MacPkgSpec = struct {
     postinstall: ?LazyPath = null,
     /// Replaces the locations of macOS folders.
     install_locations: []const InstallLocation = &.{},
-    /// Map an earlier feature ID to its replacement IDs or an empty list if removed.
-    /// On upgrade Kompou selects the replacements if the old feature was installed
-    /// and removes the old feature.
+    /// Maps feature IDs from earlier releases to their replacements. If an old feature is
+    /// installed, the upgrade selects its replacements and removes the old feature.
     previous_features: []const PreviousFeature = &.{},
-    /// By default Kompou writes `Uninstall <name>.pkg` beside the package or inside
-    /// the disk image to remove the files installed by this package. Use `.disabled`
-    /// to omit the uninstaller.
+    /// By default, Kompou writes `Uninstall <name>.pkg` beside the package or inside
+    /// the disk image. It removes the files installed by this package.
+    /// `.disabled` omits the uninstaller.
     uninstaller: ?Uninstaller = null,
 
     pub const HostArchitecture = enum { arm64, x86_64 };
@@ -1798,10 +1800,10 @@ pub const MacPkgSpec = struct {
     };
 
     pub const PreviousFeature = struct {
-        /// ID of the feature of an earlier release.
+        /// The feature ID in the earlier release.
         id: []const u8,
-        /// Replacement feature IDs in this release. Leave this list empty if the feature was
-        /// removed.
+        /// Replacement feature IDs in this release. An empty list means the feature
+        /// was removed without a replacement.
         features: []const []const u8,
 
         pub const json_key = "id";
@@ -1809,7 +1811,6 @@ pub const MacPkgSpec = struct {
     };
 
     pub const Uninstaller = union(enum) {
-        /// No uninstaller is written.
         disabled,
         enabled: Options,
 
