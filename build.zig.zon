@@ -6,6 +6,7 @@
     .paths = .{
         "build.zig",
         "build.zig.zon",
+        "kompou.json",
         "src",
         "README.md",
         "LICENSE",
