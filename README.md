@@ -41,7 +41,7 @@ const definition = zkomp.defineProduct(b, .{
     },
     .directories = &.{.{
         .id = "App",
-        .parent = zkomp.StandardDirectory.ProgramFiles64Folder,
+        .parent = zkomp.win_dir.program_files_64,
         .name = exe.name,
     }},
     .features = &.{.{ .id = "Main" }},

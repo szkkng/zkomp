@@ -23,109 +23,109 @@ pub const ProductVersion = []const u8;
 pub const Sddl = []const u8;
 
 /// Folders that Windows Installer resolves itself.
-pub const StandardDirectory = struct {
-    pub const TARGETDIR = "TARGETDIR";
-    pub const ProgramFiles64Folder = "ProgramFiles64Folder";
-    pub const ProgramFilesFolder = "ProgramFilesFolder";
-    pub const CommonFiles64Folder = "CommonFiles64Folder";
-    pub const CommonFilesFolder = "CommonFilesFolder";
-    pub const CommonAppDataFolder = "CommonAppDataFolder";
-    pub const LocalAppDataFolder = "LocalAppDataFolder";
-    pub const AppDataFolder = "AppDataFolder";
-    pub const ProgramMenuFolder = "ProgramMenuFolder";
-    pub const StartMenuFolder = "StartMenuFolder";
-    pub const StartupFolder = "StartupFolder";
-    pub const DesktopFolder = "DesktopFolder";
-    pub const PersonalFolder = "PersonalFolder";
-    pub const FavoritesFolder = "FavoritesFolder";
-    pub const MyPicturesFolder = "MyPicturesFolder";
-    pub const SendToFolder = "SendToFolder";
-    pub const TemplateFolder = "TemplateFolder";
-    pub const AdminToolsFolder = "AdminToolsFolder";
-    pub const FontsFolder = "FontsFolder";
-    pub const System64Folder = "System64Folder";
-    pub const SystemFolder = "SystemFolder";
-    pub const System16Folder = "System16Folder";
-    pub const WindowsFolder = "WindowsFolder";
-    pub const WindowsVolume = "WindowsVolume";
-    pub const TempFolder = "TempFolder";
-    pub const NetHoodFolder = "NetHoodFolder";
-    pub const PrintHoodFolder = "PrintHoodFolder";
-    pub const RecentFolder = "RecentFolder";
+pub const win_dir = struct {
+    pub const target = "TARGETDIR";
+    pub const program_files_64 = "ProgramFiles64Folder";
+    pub const program_files = "ProgramFilesFolder";
+    pub const common_files_64 = "CommonFiles64Folder";
+    pub const common_files = "CommonFilesFolder";
+    pub const common_app_data = "CommonAppDataFolder";
+    pub const local_app_data = "LocalAppDataFolder";
+    pub const app_data = "AppDataFolder";
+    pub const program_menu = "ProgramMenuFolder";
+    pub const start_menu = "StartMenuFolder";
+    pub const startup = "StartupFolder";
+    pub const desktop = "DesktopFolder";
+    pub const personal = "PersonalFolder";
+    pub const favorites = "FavoritesFolder";
+    pub const my_pictures = "MyPicturesFolder";
+    pub const send_to = "SendToFolder";
+    pub const template = "TemplateFolder";
+    pub const admin_tools = "AdminToolsFolder";
+    pub const fonts = "FontsFolder";
+    pub const system_64 = "System64Folder";
+    pub const system = "SystemFolder";
+    pub const system_16 = "System16Folder";
+    pub const windows = "WindowsFolder";
+    pub const windows_volume = "WindowsVolume";
+    pub const temp = "TempFolder";
+    pub const net_hood = "NetHoodFolder";
+    pub const print_hood = "PrintHoodFolder";
+    pub const recent = "RecentFolder";
 };
 
 /// Folders of macOS that a `.pkg` or `.dmg` build installs into. A per-user
-/// package uses locations in the user's home directory. `MacLibraryFolder`
+/// package uses locations in the user's home directory. `mac_dir.library`
 /// is then `~/Library`. `MacPkgSpec.install_locations` replaces a folder's path.
-pub const MacFolder = struct {
+pub const mac_dir = struct {
     /// /Applications
-    pub const MacApplicationsFolder = "MacApplicationsFolder";
+    pub const applications = "MacApplicationsFolder";
     /// /Applications/Utilities
-    pub const MacUtilitiesFolder = "MacUtilitiesFolder";
+    pub const utilities = "MacUtilitiesFolder";
     /// /Library
-    pub const MacLibraryFolder = "MacLibraryFolder";
+    pub const library = "MacLibraryFolder";
     /// /Library/Application Support
-    pub const MacApplicationSupportFolder = "MacApplicationSupportFolder";
+    pub const application_support = "MacApplicationSupportFolder";
     /// /Library/Audio/Plug-Ins
-    pub const MacAudioPlugInsFolder = "MacAudioPlugInsFolder";
+    pub const audio_plugins = "MacAudioPlugInsFolder";
     /// /Library/Audio/Plug-Ins/Components (Audio Units)
-    pub const MacComponentsFolder = "MacComponentsFolder";
+    pub const components = "MacComponentsFolder";
     /// /Library/Audio/Plug-Ins/VST3
-    pub const MacVST3Folder = "MacVST3Folder";
+    pub const vst3 = "MacVST3Folder";
     /// /Library/Audio/Plug-Ins/VST
-    pub const MacVSTFolder = "MacVSTFolder";
+    pub const vst = "MacVSTFolder";
     /// /Library/Audio/Plug-Ins/CLAP
-    pub const MacCLAPFolder = "MacCLAPFolder";
+    pub const clap = "MacCLAPFolder";
     /// /Library/Application Support/Avid/Audio/Plug-Ins
-    pub const MacAAXFolder = "MacAAXFolder";
+    pub const aax = "MacAAXFolder";
     /// /Library/Audio/Presets
-    pub const MacAudioPresetsFolder = "MacAudioPresetsFolder";
+    pub const audio_presets = "MacAudioPresetsFolder";
     /// /Library/Fonts
-    pub const MacFontsFolder = "MacFontsFolder";
+    pub const fonts = "MacFontsFolder";
     /// /Library/Frameworks
-    pub const MacFrameworksFolder = "MacFrameworksFolder";
+    pub const frameworks = "MacFrameworksFolder";
     /// /Library/Preferences
-    pub const MacPreferencesFolder = "MacPreferencesFolder";
+    pub const preferences = "MacPreferencesFolder";
     /// /Library/LaunchAgents
-    pub const MacLaunchAgentsFolder = "MacLaunchAgentsFolder";
+    pub const launch_agents = "MacLaunchAgentsFolder";
     /// /Library/LaunchDaemons (per-machine packages only)
-    pub const MacLaunchDaemonsFolder = "MacLaunchDaemonsFolder";
+    pub const launch_daemons = "MacLaunchDaemonsFolder";
     /// /usr/local/bin (per-machine packages only)
-    pub const MacUsrLocalBinFolder = "MacUsrLocalBinFolder";
+    pub const usr_local_bin = "MacUsrLocalBinFolder";
 };
 
 /// Standard actions that custom actions can be scheduled relative to.
-pub const StandardAction = struct {
-    pub const FindRelatedProducts = "FindRelatedProducts";
-    pub const AppSearch = "AppSearch";
-    pub const LaunchConditions = "LaunchConditions";
-    pub const ValidateProductID = "ValidateProductID";
-    pub const CostInitialize = "CostInitialize";
-    pub const FileCost = "FileCost";
-    pub const CostFinalize = "CostFinalize";
-    pub const MigrateFeatureStates = "MigrateFeatureStates";
-    pub const ExecuteAction = "ExecuteAction";
-    pub const InstallValidate = "InstallValidate";
-    pub const RemoveExistingProducts = "RemoveExistingProducts";
-    pub const InstallInitialize = "InstallInitialize";
-    pub const ProcessComponents = "ProcessComponents";
-    pub const UnpublishFeatures = "UnpublishFeatures";
-    pub const RemoveRegistryValues = "RemoveRegistryValues";
-    pub const RemoveShortcuts = "RemoveShortcuts";
-    pub const RemoveEnvironmentStrings = "RemoveEnvironmentStrings";
-    pub const RemoveFiles = "RemoveFiles";
-    pub const RemoveFolders = "RemoveFolders";
-    pub const CreateFolders = "CreateFolders";
-    pub const InstallFiles = "InstallFiles";
-    pub const CreateShortcuts = "CreateShortcuts";
-    pub const WriteRegistryValues = "WriteRegistryValues";
-    pub const WriteEnvironmentStrings = "WriteEnvironmentStrings";
-    pub const RegisterUser = "RegisterUser";
-    pub const RegisterProduct = "RegisterProduct";
-    pub const PublishFeatures = "PublishFeatures";
-    pub const PublishProduct = "PublishProduct";
-    pub const InstallExecute = "InstallExecute";
-    pub const InstallFinalize = "InstallFinalize";
+pub const standard_action = struct {
+    pub const find_related_products = "FindRelatedProducts";
+    pub const app_search = "AppSearch";
+    pub const launch_conditions = "LaunchConditions";
+    pub const validate_product_id = "ValidateProductID";
+    pub const cost_initialize = "CostInitialize";
+    pub const file_cost = "FileCost";
+    pub const cost_finalize = "CostFinalize";
+    pub const migrate_feature_states = "MigrateFeatureStates";
+    pub const execute_action = "ExecuteAction";
+    pub const install_validate = "InstallValidate";
+    pub const remove_existing_products = "RemoveExistingProducts";
+    pub const install_initialize = "InstallInitialize";
+    pub const process_components = "ProcessComponents";
+    pub const unpublish_features = "UnpublishFeatures";
+    pub const remove_registry_values = "RemoveRegistryValues";
+    pub const remove_shortcuts = "RemoveShortcuts";
+    pub const remove_environment_strings = "RemoveEnvironmentStrings";
+    pub const remove_files = "RemoveFiles";
+    pub const remove_folders = "RemoveFolders";
+    pub const create_folders = "CreateFolders";
+    pub const install_files = "InstallFiles";
+    pub const create_shortcuts = "CreateShortcuts";
+    pub const write_registry_values = "WriteRegistryValues";
+    pub const write_environment_strings = "WriteEnvironmentStrings";
+    pub const register_user = "RegisterUser";
+    pub const register_product = "RegisterProduct";
+    pub const publish_features = "PublishFeatures";
+    pub const publish_product = "PublishProduct";
+    pub const install_execute = "InstallExecute";
+    pub const install_finalize = "InstallFinalize";
 };
 
 pub const SequenceTable = enum {
@@ -341,8 +341,7 @@ pub const MediaInfo = struct {
 /// Directory table row.
 pub const DirectorySpec = struct {
     id: []const u8,
-    /// Another directory, a `StandardDirectory` or, for the macOS targets, a
-    /// `MacFolder`.
+    /// The ID of another directory or a constant from `win_dir` or `mac_dir`.
     parent: []const u8,
     /// Long folder name. "." is the same folder as the parent.
     name: []const u8,
@@ -453,7 +452,7 @@ pub const DirectoryImport = struct {
 /// resources, mark a single file or registry value with `key_path`.
 pub const ComponentSpec = struct {
     id: []const u8,
-    /// A directory id, a `StandardDirectory` or a `MacFolder`.
+    /// A directory ID or a constant from `win_dir` or `mac_dir`.
     directory: []const u8,
     /// The feature that installs this component. When several features share a component,
     /// it stays installed until the last of them is removed.
@@ -547,7 +546,7 @@ pub const FileSpec = struct {
     /// File permissions. The file inherits its folder's permissions by default.
     permissions: ?Sddl = null,
     /// Register this file using the Font table and RegisterFonts. The component must
-    /// install in `FontsFolder` in a per-machine package. Use `.embedded_title` for
+    /// install in `win_dir.fonts` in a per-machine package. Use `.embedded_title` for
     /// TrueType or OpenType and `.title` for the Windows display name of a .fon file.
     font: ?Font = null,
 
@@ -645,7 +644,7 @@ pub const RemoveRegistrySpec = struct {
 /// Shortcut table row (not advertised).
 pub const ShortcutSpec = struct {
     id: ?[]const u8 = null,
-    /// A directory id or a `StandardDirectory`.
+    /// A directory ID or a constant from `win_dir`.
     directory: []const u8,
     /// Shortcut name without ".lnk".
     name: []const u8,
@@ -657,7 +656,7 @@ pub const ShortcutSpec = struct {
     /// ID of an entry in `icons`.
     icon: ?[]const u8 = null,
     icon_index: ?i16 = null,
-    /// A directory id or a `StandardDirectory`.
+    /// A directory ID or a constant from `win_dir`.
     working_directory: ?[]const u8 = null,
     /// Window state of the started program. Default `.normal`.
     show: ?Show = null,
@@ -687,7 +686,7 @@ pub const ShortcutSpec = struct {
 /// RemoveFile table row.
 pub const RemoveFileSpec = struct {
     id: ?[]const u8 = null,
-    /// A directory id or a `StandardDirectory`.
+    /// A directory ID or a constant from `win_dir`.
     directory: []const u8,
     /// File name or wildcard pattern. Omit to remove the directory itself.
     name: ?[]const u8 = null,
@@ -699,7 +698,7 @@ pub const RemoveFileSpec = struct {
 
 /// CreateFolder table row.
 pub const CreateFolder = struct {
-    /// A directory id, a `StandardDirectory` or a `MacFolder`.
+    /// A directory ID or a constant from `win_dir` or `mac_dir`.
     directory: []const u8,
     permissions: ?Sddl = null,
 };
@@ -782,8 +781,7 @@ pub const IniFileSpec = struct {
     id: ?[]const u8 = null,
     /// .ini file name, e.g. "settings.ini".
     file: []const u8,
-    /// A directory id or a `StandardDirectory`. Defaults to the directory of
-    /// the component.
+    /// A directory ID or a constant from `win_dir`. Defaults to the component's directory.
     directory: ?[]const u8 = null,
     section: []const u8,
     key: []const u8,
@@ -835,8 +833,7 @@ pub const DuplicateFileSpec = struct {
     /// Use the original file ID or the ID of its
     /// single-file component.
     file: []const u8,
-    /// Use a directory ID or `StandardDirectory` for the copy. Defaults to
-    /// the directory of this component.
+    /// A directory ID or a constant from `win_dir`. Defaults to the component's directory.
     directory: ?[]const u8 = null,
     /// Name of the copy. Defaults to the name of the original.
     name: ?[]const u8 = null,
@@ -870,8 +867,7 @@ pub const TypeLibSpec = struct {
     /// LCID of the library. Defaults to 0 (language neutral).
     language: ?u16 = null,
     description: ?[]const u8 = null,
-    /// Specify the library's help folder using a directory ID or a
-    /// `StandardDirectory`.
+    /// The library's help folder, specified by a directory ID or a constant from `win_dir`.
     help_directory: ?[]const u8 = null,
 };
 
@@ -1193,7 +1189,7 @@ pub const Binary = struct {
 
 /// Choose exactly one placement for the action in a sequence table.
 pub const SequencePlacement = union(enum) {
-    /// Run after a `StandardAction` or another action.
+    /// Run after a custom action or an action from `standard_action`.
     after: []const u8,
     before: []const u8,
     sequence: i16,
@@ -1512,13 +1508,13 @@ pub const UiStringId = enum {
 };
 
 /// Pages of the built-in sets that a page of your own can follow.
-pub const UiPageAnchor = struct {
-    pub const WelcomeDlg = "WelcomeDlg";
-    pub const WelcomeLicenseDlg = "WelcomeLicenseDlg";
-    pub const LicenseDlg = "LicenseDlg";
-    pub const ScopeDlg = "ScopeDlg";
-    pub const FolderDlg = "FolderDlg";
-    pub const CustomizeDlg = "CustomizeDlg";
+pub const ui_page_anchor = struct {
+    pub const welcome = "WelcomeDlg";
+    pub const welcome_license = "WelcomeLicenseDlg";
+    pub const license = "LicenseDlg";
+    pub const scope = "ScopeDlg";
+    pub const folder = "FolderDlg";
+    pub const customize = "CustomizeDlg";
 };
 
 /// Installer dialogs using the Dialog, Control and ControlEvent tables.
@@ -1579,7 +1575,7 @@ pub const UiSpec = struct {
     pub const Page = struct {
         /// Dialog id, e.g. "ServerDlg".
         id: []const u8,
-        /// Insert after a built-in anchor or an earlier custom page. Defaults to
+        /// Insert after a page from `ui_page_anchor` or an earlier custom page. Defaults to
         /// before the ready page, or last in the simple set, where the last page
         /// gets the Install button. Pages cannot follow SetupTypeDlg.
         after: ?[]const u8 = null,
@@ -1721,7 +1717,7 @@ pub const MacPkgSpec = struct {
     pub const HostArchitecture = enum { arm64, x86_64 };
 
     pub const InstallLocation = struct {
-        /// A `MacFolder`.
+        /// A constant from `mac_dir`.
         folder: []const u8,
         /// Absolute path.
         path: []const u8,
@@ -1854,7 +1850,7 @@ test "component" {
         },
         .{
             .id = "Shared",
-            .directory = StandardDirectory.CommonFiles64Folder,
+            .directory = win_dir.common_files_64,
             .features = &.{ "Main", "Docs" },
             .guid = .{ .value = "{6C2DC2EB-BABD-4B3E-93A1-592C3F15FD96}" },
             .shared_dll_ref_count = true,
@@ -2020,8 +2016,8 @@ test "custom actions and sequences" {
         \\{"Check":{"script":"/src/ca/check.ts","sequence":[{"table":"InstallUISequence","after":"CostFinalize","condition":"NOT Installed"},{"before":"InstallFiles"}]},"Record":{"code":"x","execute":"deferred","impersonate":false,"ignoreResult":true,"data":"[INSTALLFOLDER]","hideData":true,"sequence":[{"sequence":4001}]}}
     , @as([]const ScriptCustomActionSpec, &.{
         .{ .id = "Check", .script = lazy("ca/check.ts"), .sequence = &.{
-            .{ .table = .InstallUISequence, .at = .{ .after = StandardAction.CostFinalize }, .condition = "NOT Installed" },
-            .{ .at = .{ .before = StandardAction.InstallFiles } },
+            .{ .table = .InstallUISequence, .at = .{ .after = standard_action.cost_finalize }, .condition = "NOT Installed" },
+            .{ .at = .{ .before = standard_action.install_files } },
         } },
         .{
             .id = "Record",
@@ -2083,7 +2079,7 @@ test "user interface" {
         .strings = &.{ .{ .id = .WelcomeTitle, .text = "Hi" }, .{ .id = .OK, .text = "Fine" } },
         .pages = &.{.{
             .id = "ServerDlg",
-            .after = UiPageAnchor.LicenseDlg,
+            .after = ui_page_anchor.license,
             .title = "Server",
             .controls = &.{
                 .{ .text = .{ .text = "Enter", .lines = 2 } },
@@ -2107,7 +2103,7 @@ test "macOS and signing" {
             .minimum_system_version = "13.0",
             .welcome = lazy("welcome.txt"),
             .postinstall = lazy("post.sh"),
-            .install_locations = &.{.{ .folder = MacFolder.MacVST3Folder, .path = "/tmp/VST3" }},
+            .install_locations = &.{.{ .folder = mac_dir.vst3, .path = "/tmp/VST3" }},
             .previous_features = &.{ .{ .id = "Old", .features = &.{"New"} }, .{ .id = "Gone", .features = &.{} } },
             .uninstaller = .{ .enabled = .{ .script = lazy("undo.sh") } },
         },
@@ -2130,7 +2126,7 @@ const test_product: ProductInfo = .{
 test "ProductDefinition maps IDs and preserves property and column names" {
     const product: ProductDefinition = .{
         .product = test_product,
-        .directories = &.{.{ .id = "MY_DIR", .parent = StandardDirectory.ProgramFiles64Folder, .name = "Test" }},
+        .directories = &.{.{ .id = "MY_DIR", .parent = win_dir.program_files_64, .name = "Test" }},
         .features = &.{.{ .id = "Main", .allow_absent = false }},
         .components = &.{.{
             .id = "App",
@@ -2201,7 +2197,7 @@ test "directory imports extend explicit components and keep only folders with ma
         .product = test_product,
         .directories = &.{.{
             .id = "Bundle",
-            .parent = MacFolder.MacVST3Folder,
+            .parent = mac_dir.vst3,
             .name = "Test.vst3",
         }},
         .components = &.{.{

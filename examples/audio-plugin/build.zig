@@ -1,7 +1,5 @@
 const std = @import("std");
 const zkomp = @import("zkomp");
-const StandardDirectory = zkomp.StandardDirectory;
-const MacFolder = zkomp.MacFolder;
 
 const name = "Example Synth";
 const vendor = "Kompou examples";
@@ -38,12 +36,12 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
     };
     const vst3_folder: zkomp.DirectorySpec = .{
         .id = "VST3FOLDER",
-        .parent = StandardDirectory.CommonFiles64Folder,
+        .parent = zkomp.win_dir.common_files_64,
         .name = "VST3",
     };
     const vst3_bundle: zkomp.DirectorySpec = .{
         .id = "VST3BUNDLE",
-        .parent = if (mac) MacFolder.MacVST3Folder else vst3_folder.id,
+        .parent = if (mac) zkomp.mac_dir.vst3 else vst3_folder.id,
         .name = name ++ ".vst3",
     };
     const vst3_files: zkomp.DirectoryImport = .{
@@ -61,7 +59,7 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
     };
     const au_bundle: zkomp.DirectorySpec = .{
         .id = "AUBUNDLE",
-        .parent = MacFolder.MacComponentsFolder,
+        .parent = zkomp.mac_dir.components,
         .name = name ++ ".component",
     };
     const au_files: zkomp.DirectoryImport = .{
@@ -79,11 +77,11 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
     const clap_source = payload.path(b, clap_name);
     const clap_dir: zkomp.DirectorySpec = if (mac) .{
         .id = "CLAPBUNDLE",
-        .parent = MacFolder.MacCLAPFolder,
+        .parent = zkomp.mac_dir.clap,
         .name = clap_name,
     } else .{
         .id = "CLAPFOLDER",
-        .parent = StandardDirectory.CommonFiles64Folder,
+        .parent = zkomp.win_dir.common_files_64,
         .name = "CLAP",
     };
     const clap_files: zkomp.DirectoryImport = .{
@@ -101,12 +99,12 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
 
     const presets_root: zkomp.DirectorySpec = .{
         .id = "PRESETSROOT",
-        .parent = StandardDirectory.CommonAppDataFolder,
+        .parent = zkomp.win_dir.common_app_data,
         .name = "VST3 Presets",
     };
     const presets_vendor: zkomp.DirectorySpec = .{
         .id = "PRESETSVENDOR",
-        .parent = if (mac) MacFolder.MacAudioPresetsFolder else presets_root.id,
+        .parent = if (mac) zkomp.mac_dir.audio_presets else presets_root.id,
         .name = vendor,
     };
     const presets_dir: zkomp.DirectorySpec = .{

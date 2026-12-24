@@ -11,8 +11,8 @@ pub const DirectoryImport = definition.DirectoryImport;
 pub const FeatureSpec = definition.FeatureSpec;
 pub const ComponentSpec = definition.ComponentSpec;
 pub const FileSpec = definition.FileSpec;
-pub const StandardDirectory = definition.StandardDirectory;
-pub const MacFolder = definition.MacFolder;
+pub const win_dir = definition.win_dir;
+pub const mac_dir = definition.mac_dir;
 
 pub const InstallerTarget = enum {
     msi,
@@ -178,7 +178,7 @@ pub fn build(b: *Build) void {
             },
             .directories = &.{.{
                 .id = "App",
-                .parent = if (target == .msi) StandardDirectory.ProgramFiles64Folder else MacFolder.MacApplicationSupportFolder,
+                .parent = if (target == .msi) win_dir.program_files_64 else mac_dir.application_support,
                 .name = name,
             }},
             .features = &.{.{ .id = "Main", .title = "!(loc.MainFeature)" }},
