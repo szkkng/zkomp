@@ -105,8 +105,12 @@ fn addDirectory(
     for (files.items, ids) |path, id| {
         const parent = if (Dir.path.dirnamePosix(path)) |p| folders.get(p).? else root_id;
 
+        // Filters and IDs use '/', but Windows extended-length paths require '\'.
+        const file_path = try Dir.path.join(arena, &.{ source, path });
+        if (Dir.path.sep == '\\') std.mem.replaceScalar(u8, file_path, '/', '\\');
+
         var file = try defaults(arena, options.get("file"));
-        try file.put(arena, "source", .{ .string = try Dir.path.join(arena, &.{ source, path }) });
+        try file.put(arena, "source", .{ .string = file_path });
         var array: std.json.Array = .empty;
         try array.append(arena, .{ .object = file });
 

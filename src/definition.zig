@@ -2501,7 +2501,7 @@ test "directory imports extend explicit components and keep only folders with ma
     const file = app.get("files").?.array.items[0].object;
     try testing.expect(file.get("readOnly").?.bool);
     try testing.expectEqualStrings(
-        try std.Io.Dir.path.join(arena, &.{ source, "Contents/MacOS/App" }),
+        try std.Io.Dir.path.join(arena, &.{ source, "Contents", "MacOS", "App" }),
         file.get("source").?.string,
     );
 }
