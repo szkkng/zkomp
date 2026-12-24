@@ -611,48 +611,19 @@ pub const RegistrySpec = struct {
 
     pub fn jsonWrite(registry: RegistrySpec, e: *json.Emitter) json.Error!void {
         try e.jw.beginObject();
-        if (registry.id) |id| {
-            try e.key("id");
-            try e.string(id);
-        }
-        if (registry.root) |root| {
-            try e.key("root");
-            try e.value(root);
-        }
-        try e.key("key");
-        try e.string(registry.key);
-        if (registry.name) |name| {
-            try e.key("name");
-            try e.string(name);
-        }
-        try e.key("type");
-        try e.string(switch (registry.value) {
-            .integer_formatted => "integer",
-            else => |value| json.tagName(std.meta.activeTag(value)),
-        });
+        try e.fields(registry, "value");
+
         switch (registry.value) {
-            .string, .expand_string, .integer_formatted, .binary => |text| {
-                try e.key("value");
-                try e.string(text);
+            inline else => |payload, tag| {
+                try e.key("type");
+                try e.string(if (tag == .integer_formatted) "integer" else json.tagName(tag));
+                if (@TypeOf(payload) != void) {
+                    try e.key("value");
+                    try e.value(payload);
+                }
             },
-            .integer => |integer| {
-                try e.key("value");
-                try e.jw.write(integer);
-            },
-            .multi_string => |strings| {
-                try e.key("value");
-                try e.value(strings);
-            },
-            .create_key, .create_and_remove_key, .remove_key_on_uninstall => {},
         }
-        if (registry.key_path) |key_path| {
-            try e.key("keyPath");
-            try e.jw.write(key_path);
-        }
-        if (registry.permissions) |permissions| {
-            try e.key("permissions");
-            try e.string(permissions);
-        }
+
         try e.jw.endObject();
     }
 };
@@ -1923,7 +1894,7 @@ test "registry" {
     try expectEncoded(
         \\[{"key":"Software\\X","type":"string","value":"v"},
     ++
-        \\{"root":"HKLM","key":"k","name":"n","type":"expandString","value":"%TEMP%","keyPath":true},
+        \\{"root":"HKLM","key":"k","name":"n","keyPath":true,"type":"expandString","value":"%TEMP%"},
     ++
         \\{"key":"k","name":"i","type":"integer","value":-1},
     ++
@@ -1933,7 +1904,7 @@ test "registry" {
     ++
         \\{"key":"k","name":"m","type":"multiString","value":["a","b"]},
     ++
-        \\{"id":"Key","key":"k","type":"createAndRemoveKey","permissions":"D:"},
+        \\{"id":"Key","key":"k","permissions":"D:","type":"createAndRemoveKey"},
     ++
         \\{"key":"k","type":"removeKeyOnUninstall"},
     ++
