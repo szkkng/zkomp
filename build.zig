@@ -74,12 +74,10 @@ pub fn defineProduct(b: *Build, product: ProductDefinition) Build.LazyPath {
 
     const run = b.addRunArtifact(renderer);
     run.addFileArg2(files.add("installer.json.in", template), .{});
-    const output = run.addOutputFileArg2("installer.json", .{});
+    const output = addTempOutputFileArg(b, run, "installer.json");
     for (paths.items) |path| run.addFileArg2(path, .{ .make_absolute = true });
 
     if (product.imports.len != 0) {
-        // Rescan on each build because files can change while the directory path stays the same.
-        run.has_side_effects = true;
         run.addArg("--imports");
         for (product.imports) |item| run.addDirectoryArg2(item.source, .{ .make_absolute = true });
     }
@@ -103,12 +101,7 @@ pub fn addInstaller(b: *Build, options: InstallerOptions) Installer {
     run.addArgs(&.{ "--target", target, "--out" });
     run.setName(b.fmt("build {s}", .{filename}));
 
-    // Keep companion files from previous builds out of the package.
-    const tmp = b.tmpPath();
-    run.addDirectoryArg2(tmp, .{
-        .make_absolute = true,
-        .suffix = b.fmt("{c}{s}", .{ std.fs.path.sep, filename }),
-    });
+    const output = addTempOutputFileArg(b, run, filename);
 
     if (options.culture) |culture| {
         if (culture.len == 0 or std.mem.findScalar(u8, culture, ',') != null)
@@ -124,12 +117,7 @@ pub fn addInstaller(b: *Build, options: InstallerOptions) Installer {
         run.addFileArg2(signing, .{ .make_absolute = true });
     }
 
-    // tmp only tracks directory creation.
-    // Make consumers wait for Kompou to finish writing the files.
-    const package = b.addMutateFiles(tmp);
-    package.step.dependOn(&run.step);
-
-    const dir = package.getDirectory();
+    const dir = output.dirname();
     const install = b.addInstallDirectory(.{
         .source_dir = dir,
         .install_dir = options.install_dir,
@@ -140,8 +128,17 @@ pub fn addInstaller(b: *Build, options: InstallerOptions) Installer {
         .build_step = &run.step,
         .install_step = &install.step,
         .directory = dir,
-        .output = dir.path(b, filename),
+        .output = output,
     };
+}
+
+/// Steps that use the returned path depend on `run`.
+fn addTempOutputFileArg(b: *Build, run: *Build.Step.Run, filename: []const u8) Build.LazyPath {
+    const tmp = b.tmpPath();
+    run.addDirectoryArg2(tmp, .{ .make_absolute = true, .suffix = b.fmt("{c}{s}", .{ std.fs.path.sep, filename }) });
+    const result = b.addMutateFiles(tmp);
+    result.step.dependOn(&run.step);
+    return result.getDirectory().path(b, filename);
 }
 
 pub fn build(b: *Build) void {
