@@ -28,10 +28,21 @@ pub fn expand(arena: Allocator, io: std.Io, data: String, sources: []const Strin
     return std.json.Stringify.valueAlloc(arena, product, .{});
 }
 
-fn addDirectory(arena: Allocator, io: std.Io, source: String, options: Object, dirs: *Object, components: *Object) !void {
+fn addDirectory(
+    arena: Allocator,
+    io: std.Io,
+    source: String,
+    options: Object,
+    dirs: *Object,
+    components: *Object,
+) !void {
     if (!std.unicode.utf8ValidateSlice(source)) return error.InvalidUtf8;
+
     const name = Dir.path.basename(std.mem.trimEnd(u8, source, "/\\"));
-    const prefix = if (options.get("prefix")) |p| p.string else try toId(arena, if (name.len == 0) "files" else name, false);
+    const prefix = if (options.get("prefix")) |p|
+        p.string
+    else
+        try toId(arena, if (name.len == 0) "files" else name, false);
 
     const root = try Dir.cwd().openDir(io, source, .{ .iterate = true });
     defer root.close(io);
@@ -133,7 +144,8 @@ fn toId(arena: Allocator, text: String, disambiguate: bool) !String {
     }
 
     if (id.items.len == 0) return "_";
-    if (disambiguate or id.items.len > 72) return arena.print("{s}_{x:0>8}", .{ id.items[0..@min(id.items.len, 63)], hash });
+    if (disambiguate or id.items.len > 72)
+        return arena.print("{s}_{x:0>8}", .{ id.items[0..@min(id.items.len, 63)], hash });
     return id.items;
 }
 
@@ -149,7 +161,8 @@ fn importIds(arena: Allocator, prefix: String, paths: []const String) ![]const S
 
     // Hash every member of a collision so ordering cannot reassign an ID.
     for (paths, ids) |path, *id| {
-        if (duplicates.get(id.*).?) id.* = try toId(arena, try std.mem.concat(arena, u8, &.{ prefix, path }), true);
+        if (duplicates.get(id.*).?)
+            id.* = try toId(arena, try std.mem.concat(arena, u8, &.{ prefix, path }), true);
     }
 
     return ids;
@@ -160,16 +173,27 @@ test "Kompou identifiers" {
     defer mem.deinit();
 
     try std.testing.expectEqualStrings("_9_a_b.c", try toId(mem.allocator(), "9/a b.c", false));
-    try std.testing.expectEqual(72, (try toId(mem.allocator(), &@as([100]u8, @splat('z')), false)).len);
+    try std.testing.expectEqual(
+        72,
+        (try toId(mem.allocator(), &@as([100]u8, @splat('z')), false)).len,
+    );
     try std.testing.expectEqualStrings("x__y", try toId(mem.allocator(), "x🎹y", false));
 
-    const paths = [_]String{ "ピアノ.preset", "ギター.preset", "Bass.preset" };
+    const paths = [_]String{
+        "ピアノ.preset",
+        "ギター.preset",
+        "Bass.preset",
+    };
     const ids = try importIds(mem.allocator(), "Presets_", &paths);
     try std.testing.expectEqualStrings("Presets____.preset_365fa57d", ids[0]);
     try std.testing.expectEqualStrings("Presets____.preset_1f592576", ids[1]);
     try std.testing.expectEqualStrings("Presets_Bass.preset", ids[2]);
 
-    const reordered = try importIds(mem.allocator(), "Presets_", &.{ "ベース.preset", paths[1], paths[0] });
+    const reordered = try importIds(mem.allocator(), "Presets_", &.{
+        "ベース.preset",
+        paths[1],
+        paths[0],
+    });
     try std.testing.expectEqualStrings(ids[0], reordered[2]);
     try std.testing.expectEqualStrings(ids[1], reordered[1]);
 }
@@ -230,5 +254,8 @@ test "repeated imports reject duplicate IDs and an empty include list selects no
     _ = options.object.orderedRemove("include");
     try addDirectory(arena, io, source, options.object, &dirs, &components);
     try std.testing.expectEqual(1, components.count());
-    try std.testing.expectError(error.DuplicateComponentId, addDirectory(arena, io, source, options.object, &dirs, &components));
+    try std.testing.expectError(
+        error.DuplicateComponentId,
+        addDirectory(arena, io, source, options.object, &dirs, &components),
+    );
 }

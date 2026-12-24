@@ -377,7 +377,11 @@ pub const FeatureSpec = struct {
 
     pub const json_key = "id";
 
-    pub const Display = enum { expand, collapse, hidden };
+    pub const Display = enum {
+        expand,
+        collapse,
+        hidden,
+    };
 
     pub const Condition = struct {
         level: u16,
@@ -680,7 +684,11 @@ pub const ShortcutSpec = struct {
         }
     };
 
-    pub const Show = enum { normal, maximized, minimized };
+    pub const Show = enum {
+        normal,
+        maximized,
+        minimized,
+    };
 };
 
 /// RemoveFile table row.
@@ -693,7 +701,11 @@ pub const RemoveFileSpec = struct {
     /// When to remove it. Default `.uninstall`.
     on: ?On = null,
 
-    pub const On = enum { install, uninstall, both };
+    pub const On = enum {
+        install,
+        uninstall,
+        both,
+    };
 };
 
 /// CreateFolder table row.
@@ -728,7 +740,12 @@ pub const EnvironmentSpec = struct {
 };
 
 /// Where a ServiceControl event happens.
-pub const ServiceEventScope = enum { none, install, uninstall, both };
+pub const ServiceEventScope = enum {
+    none,
+    install,
+    uninstall,
+    both,
+};
 
 /// ServiceInstall and ServiceControl rows. The service executable is the key
 /// path file of the component. Per-machine packages only.
@@ -772,8 +789,19 @@ pub const ServiceSpec = struct {
     permissions: ?Sddl = null,
 
     pub const Type = enum { own_process, share_process };
-    pub const Start = enum { auto, demand, disabled, delayed_auto };
-    pub const ErrorControl = enum { ignore, normal, critical };
+
+    pub const Start = enum {
+        auto,
+        demand,
+        disabled,
+        delayed_auto,
+    };
+
+    pub const ErrorControl = enum {
+        ignore,
+        normal,
+        critical,
+    };
 };
 
 /// An IniFile row adds one `key=value` line and removes it on uninstall.
@@ -891,7 +919,13 @@ pub const ClassSpec = struct {
     icon_index: ?i16 = null,
 
     pub const Context = enum { inproc_server32, local_server32 };
-    pub const ThreadingModel = enum { apartment, free, both, neutral };
+
+    pub const ThreadingModel = enum {
+        apartment,
+        free,
+        both,
+        neutral,
+    };
 };
 
 /// AppSearch sets a public property from the target machine before
@@ -929,7 +963,12 @@ pub const SearchSpec = struct {
         win64: ?bool = null,
 
         /// Each search reads a single hive. HKMU is unavailable.
-        pub const Root = enum { HKCR, HKCU, HKLM, HKU };
+        pub const Root = enum {
+            HKCR,
+            HKCU,
+            HKLM,
+            HKU,
+        };
 
         pub const As = enum {
             /// The value.
@@ -983,10 +1022,20 @@ pub const FirewallRuleSpec = struct {
     /// Group shown in the firewall console.
     group: ?[]const u8 = null,
 
-    pub const Protocol = enum { tcp, udp, any };
+    pub const Protocol = enum {
+        tcp,
+        udp,
+        any,
+    };
+
     pub const Direction = enum { in, out };
     pub const Action = enum { allow, block };
-    pub const Profile = enum { domain, private, public };
+
+    pub const Profile = enum {
+        domain,
+        private,
+        public,
+    };
 };
 
 /// Set a value or remove a node in an XML or JSON file.
@@ -1016,7 +1065,13 @@ pub const ConfigEditSpec = struct {
 
     pub const Format = enum { xml, json };
     pub const Action = enum { set, remove };
-    pub const Type = enum { string, number, boolean, json };
+
+    pub const Type = enum {
+        string,
+        number,
+        boolean,
+        json,
+    };
 
     pub const OnUninstall = enum {
         /// Puts back what was there before.
@@ -1047,7 +1102,15 @@ pub const ConfigEditSpec = struct {
     };
 };
 
-pub const DayOfWeek = enum { monday, tuesday, wednesday, thursday, friday, saturday, sunday };
+pub const DayOfWeek = enum {
+    monday,
+    tuesday,
+    wednesday,
+    thursday,
+    friday,
+    saturday,
+    sunday,
+};
 
 /// When a task starts. `repeat` and `delay` are ISO 8601 durations such as
 /// "PT1H".
@@ -1227,7 +1290,12 @@ pub const ScriptCustomActionSpec = struct {
 
     pub const json_key = "id";
 
-    pub const Execute = enum { immediate, deferred, rollback, commit };
+    pub const Execute = enum {
+        immediate,
+        deferred,
+        rollback,
+        commit,
+    };
 
     pub const Schedule = struct {
         /// Default `.InstallExecuteSequence`, the only table for deferred,
@@ -1334,7 +1402,10 @@ pub const CustomTableSpec = struct {
                 .int32 => .{ 'i', 4 },
                 .binary => .{ 'v', 0 },
             };
-            try w.print("{c}{d}", .{ if (column.nullable) std.ascii.toUpper(letter) else letter, width });
+            try w.print("{c}{d}", .{
+                if (column.nullable) std.ascii.toUpper(letter) else letter,
+                width,
+            });
             if (column.primary_key) try w.writeByte('*');
         }
     };
@@ -1855,14 +1926,27 @@ test "component" {
             .guid = .{ .value = "{6C2DC2EB-BABD-4B3E-93A1-592C3F15FD96}" },
             .shared_dll_ref_count = true,
             .files = &.{
-                .{ .source = lazy("a.dll"), .key_path = true, .font = .embedded_title },
-                .{ .source = lazy("b.fon"), .name = "B.fon", .font = .{ .title = "B" } },
+                .{
+                    .source = lazy("a.dll"),
+                    .key_path = true,
+                    .font = .embedded_title,
+                },
+                .{
+                    .source = lazy("b.fon"),
+                    .name = "B.fon",
+                    .font = .{ .title = "B" },
+                },
             },
         },
-        .{ .id = "Empty", .directory = "DATA", .guid = .unmanaged, .create_folders = &.{
-            .{ .directory = "DATA" },
-            .{ .directory = "LOGS", .permissions = "D:(A;OICI;FA;;;SY)" },
-        } },
+        .{
+            .id = "Empty",
+            .directory = "DATA",
+            .guid = .unmanaged,
+            .create_folders = &.{
+                .{ .directory = "DATA" },
+                .{ .directory = "LOGS", .permissions = "D:(A;OICI;FA;;;SY)" },
+            },
+        },
     };
     try expectEncoded(
         \\{"App":{"directory":"INSTALLFOLDER","feature":"Main","files":[{"source":"/src/app.exe"}]},
@@ -1878,12 +1962,23 @@ test "component" {
 test "registry" {
     const rows: []const RegistrySpec = &.{
         .{ .key = "Software\\X", .value = .{ .string = "v" } },
-        .{ .root = .HKLM, .key = "k", .name = "n", .value = .{ .expand_string = "%TEMP%" }, .key_path = true },
+        .{
+            .root = .HKLM,
+            .key = "k",
+            .name = "n",
+            .value = .{ .expand_string = "%TEMP%" },
+            .key_path = true,
+        },
         .{ .key = "k", .name = "i", .value = .{ .integer = -1 } },
         .{ .key = "k", .name = "f", .value = .{ .integer_formatted = "[PORT]" } },
         .{ .key = "k", .name = "b", .value = .{ .binary = "0A0B" } },
         .{ .key = "k", .name = "m", .value = .{ .multi_string = &.{ "a", "b" } } },
-        .{ .id = "Key", .key = "k", .value = .create_and_remove_key, .permissions = "D:" },
+        .{
+            .id = "Key",
+            .key = "k",
+            .value = .create_and_remove_key,
+            .permissions = "D:",
+        },
         .{ .key = "k", .value = .remove_key_on_uninstall },
         .{ .key = "k", .value = .create_key },
     };
@@ -1909,16 +2004,33 @@ test "registry" {
 
     try expectEncoded(
         \\[{"key":"k"},{"root":"HKCU","key":"k","name":""}]
-    , @as([]const RemoveRegistrySpec, &.{ .{ .key = "k" }, .{ .root = .HKCU, .key = "k", .name = "" } }));
+    , @as([]const RemoveRegistrySpec, &.{
+        .{ .key = "k" },
+        .{
+            .root = .HKCU,
+            .key = "k",
+            .name = "",
+        },
+    }));
 }
 
 test "component resources" {
     try expectEncoded(
         \\{"directory":"ProgramMenuFolder","name":"App","target":{"file":"App"},"iconIndex":-2,"show":"maximized"}
-    , ShortcutSpec{ .directory = "ProgramMenuFolder", .name = "App", .target = .{ .file = "App" }, .icon_index = -2, .show = .maximized });
+    , ShortcutSpec{
+        .directory = "ProgramMenuFolder",
+        .name = "App",
+        .target = .{ .file = "App" },
+        .icon_index = -2,
+        .show = .maximized,
+    });
     try expectEncoded(
         \\{"directory":"D","name":"n","target":"[INSTALLFOLDER]app.exe"}
-    , ShortcutSpec{ .directory = "D", .name = "n", .target = .{ .formatted = "[INSTALLFOLDER]app.exe" } });
+    , ShortcutSpec{
+        .directory = "D",
+        .name = "n",
+        .target = .{ .formatted = "[INSTALLFOLDER]app.exe" },
+    });
     try expectEncoded(
         \\{"name":"svc","type":"shareProcess","start":"delayedAuto","errorControl":"critical","dependencies":["a"],"startOn":"both","stopOn":"none"}
     , ServiceSpec{
@@ -1932,22 +2044,53 @@ test "component resources" {
     });
     try expectEncoded(
         \\{"file":"s.ini","section":"s","key":"k","value":"v","action":"addTag"}
-    , IniFileSpec{ .file = "s.ini", .section = "s", .key = "k", .value = "v", .action = .add_tag });
+    , IniFileSpec{
+        .file = "s.ini",
+        .section = "s",
+        .key = "k",
+        .value = "v",
+        .action = .add_tag,
+    });
     try expectEncoded(
         \\{"extension":"doc","progId":"V.Doc","contentType":"a/b","verbs":[{"verb":"open","command":"&Open"}]}
-    , ExtensionSpec{ .extension = "doc", .prog_id = "V.Doc", .content_type = "a/b", .verbs = &.{.{ .verb = "open", .command = "&Open" }} });
+    , ExtensionSpec{
+        .extension = "doc",
+        .prog_id = "V.Doc",
+        .content_type = "a/b",
+        .verbs = &.{.{ .verb = "open", .command = "&Open" }},
+    });
     try expectEncoded(
         \\{"clsid":"{C}","context":"localServer32","versionIndependentProgId":"V.O","threadingModel":"both"}
-    , ClassSpec{ .clsid = "{C}", .context = .local_server32, .version_independent_prog_id = "V.O", .threading_model = .both });
+    , ClassSpec{
+        .clsid = "{C}",
+        .context = .local_server32,
+        .version_independent_prog_id = "V.O",
+        .threading_model = .both,
+    });
     try expectEncoded(
         \\{"libId":"{L}","version":"2.1","helpDirectory":"HELP"}
-    , TypeLibSpec{ .lib_id = "{L}", .version = "2.1", .help_directory = "HELP" });
+    , TypeLibSpec{
+        .lib_id = "{L}",
+        .version = "2.1",
+        .help_directory = "HELP",
+    });
     try expectEncoded(
         \\{"sourceFolder":"OLDDIR","sourceName":"*.cfg","destFolder":"INSTALLFOLDER","move":true}
-    , MoveFileSpec{ .source_folder = "OLDDIR", .source_name = "*.cfg", .dest_folder = "INSTALLFOLDER", .move = true });
+    , MoveFileSpec{
+        .source_folder = "OLDDIR",
+        .source_name = "*.cfg",
+        .dest_folder = "INSTALLFOLDER",
+        .move = true,
+    });
     try expectEncoded(
         \\{"name":"PATH","value":"[INSTALLFOLDER]","part":"last","system":false,"removeOnUninstall":true}
-    , EnvironmentSpec{ .name = "PATH", .value = "[INSTALLFOLDER]", .part = .last, .system = false, .remove_on_uninstall = true });
+    , EnvironmentSpec{
+        .name = "PATH",
+        .value = "[INSTALLFOLDER]",
+        .part = .last,
+        .system = false,
+        .remove_on_uninstall = true,
+    });
 }
 
 test "native actions" {
@@ -1961,7 +2104,10 @@ test "native actions" {
         .action = .block,
         .profiles = &.{ .domain, .private },
     });
-    try expectEncoded("{\"name\":\"n\",\"profiles\":[]}", FirewallRuleSpec{ .name = "n", .profiles = &.{} });
+    try expectEncoded("{\"name\":\"n\",\"profiles\":[]}", FirewallRuleSpec{
+        .name = "n",
+        .profiles = &.{},
+    });
     try expectEncoded(
         \\[{"file":"a.json","path":"/a","value":"s"},{"file":"a.json","path":"/b","value":3,"type":"number"},
     ++
@@ -1990,7 +2136,11 @@ test "native actions" {
         .run_as = .network_service,
         .triggers = &.{
             .{ .daily = .{ .at = "03:00", .every = 2 } },
-            .{ .weekly = .{ .at = "04:00", .days = &.{ .monday, .sunday }, .repeat = "PT1H" } },
+            .{ .weekly = .{
+                .at = "04:00",
+                .days = &.{ .monday, .sunday },
+                .repeat = "PT1H",
+            } },
             .{ .logon = .{} },
             .{ .boot = .{ .delay = "PT1M" } },
         },
@@ -1998,16 +2148,40 @@ test "native actions" {
     });
     try expectEncoded(
         \\{"A":{"target":"app.exe","terminate":true,"timeout":5}}
-    , @as([]const CloseApplicationSpec, &.{.{ .id = "A", .target = "app.exe", .terminate = true, .timeout = 5 }}));
+    , @as([]const CloseApplicationSpec, &.{.{
+        .id = "A",
+        .target = "app.exe",
+        .terminate = true,
+        .timeout = 5,
+    }}));
 }
 
 test "searches" {
     try expectEncoded(
         \\{"OLD":{"registry":{"root":"HKCU","key":"k","name":"n","as":"directory","win64":false}},"DIR":{"directory":{"path":"[OLD]","depth":2}},"EXE":{"file":{"name":"a.exe","path":"[DIR]","minVersion":"1.0"}}}
     , @as([]const SearchSpec, &.{
-        .{ .property = "OLD", .locator = .{ .registry = .{ .root = .HKCU, .key = "k", .name = "n", .as = .directory, .win64 = false } } },
-        .{ .property = "DIR", .locator = .{ .directory = .{ .path = "[OLD]", .depth = 2 } } },
-        .{ .property = "EXE", .locator = .{ .file = .{ .name = "a.exe", .path = "[DIR]", .min_version = "1.0" } } },
+        .{
+            .property = "OLD",
+            .locator = .{ .registry = .{
+                .root = .HKCU,
+                .key = "k",
+                .name = "n",
+                .as = .directory,
+                .win64 = false,
+            } },
+        },
+        .{
+            .property = "DIR",
+            .locator = .{ .directory = .{ .path = "[OLD]", .depth = 2 } },
+        },
+        .{
+            .property = "EXE",
+            .locator = .{ .file = .{
+                .name = "a.exe",
+                .path = "[DIR]",
+                .min_version = "1.0",
+            } },
+        },
     }));
 }
 
@@ -2015,10 +2189,18 @@ test "custom actions and sequences" {
     try expectEncoded(
         \\{"Check":{"script":"/src/ca/check.ts","sequence":[{"table":"InstallUISequence","after":"CostFinalize","condition":"NOT Installed"},{"before":"InstallFiles"}]},"Record":{"code":"x","execute":"deferred","impersonate":false,"ignoreResult":true,"data":"[INSTALLFOLDER]","hideData":true,"sequence":[{"sequence":4001}]}}
     , @as([]const ScriptCustomActionSpec, &.{
-        .{ .id = "Check", .script = lazy("ca/check.ts"), .sequence = &.{
-            .{ .table = .InstallUISequence, .at = .{ .after = standard_action.cost_finalize }, .condition = "NOT Installed" },
-            .{ .at = .{ .before = standard_action.install_files } },
-        } },
+        .{
+            .id = "Check",
+            .script = lazy("ca/check.ts"),
+            .sequence = &.{
+                .{
+                    .table = .InstallUISequence,
+                    .at = .{ .after = standard_action.cost_finalize },
+                    .condition = "NOT Installed",
+                },
+                .{ .at = .{ .before = standard_action.install_files } },
+            },
+        },
         .{
             .id = "Record",
             .code = "x",
@@ -2034,7 +2216,11 @@ test "custom actions and sequences" {
         \\{"InstallExecuteSequence":[{"action":"A","after":"InstallFiles"}],"AdminUISequence":[{"action":"B","sequence":-1,"condition":"C"}]}
     , Sequences{
         .InstallExecuteSequence = &.{.{ .action = "A", .at = .{ .after = "InstallFiles" } }},
-        .AdminUISequence = &.{.{ .action = "B", .at = .{ .sequence = -1 }, .condition = "C" }},
+        .AdminUISequence = &.{.{
+            .action = "B",
+            .at = .{ .sequence = -1 },
+            .condition = "C",
+        }},
     });
 }
 
@@ -2054,7 +2240,12 @@ test "raw rows and custom table definitions" {
                 },
                 .rows = &.{
                     &.{ .{ "Key", .{ .string = "a" } }, .{ "Value", .{ .string = "b" } } },
-                    &.{ .{ "Key", .{ .string = "c" } }, .{ "Value", .null }, .{ "Count", .{ .integer = 3 } }, .{ "Blob", .{ .file = lazy("c.bin") } } },
+                    &.{
+                        .{ "Key", .{ .string = "c" } },
+                        .{ "Value", .null },
+                        .{ "Count", .{ .integer = 3 } },
+                        .{ "Blob", .{ .file = lazy("c.bin") } },
+                    },
                 },
             },
             .{ .name = "Registry", .rows = &.{&.{.{ "Registry", .{ .string = "r" } }}} },
@@ -2083,10 +2274,30 @@ test "user interface" {
             .title = "Server",
             .controls = &.{
                 .{ .text = .{ .text = "Enter", .lines = 2 } },
-                .{ .edit = .{ .property = "SERVER", .label = "&Server:", .password = true, .max_length = 64 } },
-                .{ .check_box = .{ .property = "TLS", .text = "Use TLS", .checked = true } },
-                .{ .radio_buttons = .{ .property = "MODE", .choices = &.{ .{ .value = "a", .text = "&A" }, .{ .value = "b" } } } },
-                .{ .combo_box = .{ .property = "REGION", .label = "Region", .value = "eu", .choices = &.{.{ .value = "eu" }} } },
+                .{ .edit = .{
+                    .property = "SERVER",
+                    .label = "&Server:",
+                    .password = true,
+                    .max_length = 64,
+                } },
+                .{ .check_box = .{
+                    .property = "TLS",
+                    .text = "Use TLS",
+                    .checked = true,
+                } },
+                .{ .radio_buttons = .{
+                    .property = "MODE",
+                    .choices = &.{
+                        .{ .value = "a", .text = "&A" },
+                        .{ .value = "b" },
+                    },
+                } },
+                .{ .combo_box = .{
+                    .property = "REGION",
+                    .label = "Region",
+                    .value = "eu",
+                    .choices = &.{.{ .value = "eu" }},
+                } },
             },
             .next_condition = "SERVER <> \"\"",
         }},
@@ -2104,16 +2315,32 @@ test "macOS and signing" {
             .welcome = lazy("welcome.txt"),
             .postinstall = lazy("post.sh"),
             .install_locations = &.{.{ .folder = mac_dir.vst3, .path = "/tmp/VST3" }},
-            .previous_features = &.{ .{ .id = "Old", .features = &.{"New"} }, .{ .id = "Gone", .features = &.{} } },
+            .previous_features = &.{
+                .{ .id = "Old", .features = &.{"New"} },
+                .{ .id = "Gone", .features = &.{} },
+            },
             .uninstaller = .{ .enabled = .{ .script = lazy("undo.sh") } },
         },
-        .dmg = .{ .volume_name = "Synth", .window = .{ .width = 640, .height = 400 }, .icon_size = 96 },
+        .dmg = .{
+            .volume_name = "Synth",
+            .window = .{ .width = 640, .height = 400 },
+            .icon_size = 96,
+        },
     });
-    try expectEncoded("{\"pkg\":{\"uninstaller\":false}}", MacosSpec{ .pkg = .{ .uninstaller = .disabled } });
-    try expectEncoded("{\"pkg\":{\"uninstaller\":{}}}", MacosSpec{ .pkg = .{ .uninstaller = .{ .enabled = .{} } } });
+    try expectEncoded("{\"pkg\":{\"uninstaller\":false}}", MacosSpec{
+        .pkg = .{ .uninstaller = .disabled },
+    });
+    try expectEncoded("{\"pkg\":{\"uninstaller\":{}}}", MacosSpec{
+        .pkg = .{ .uninstaller = .{ .enabled = .{} } },
+    });
     try expectEncoded(
         \\{"description":"d","include":["**/*.js"],"alreadySigned":"append","verifyExternalCabinets":false}
-    , SigningPolicy{ .description = "d", .include = &.{"**/*.js"}, .already_signed = .append, .verify_external_cabinets = false });
+    , SigningPolicy{
+        .description = "d",
+        .include = &.{"**/*.js"},
+        .already_signed = .append,
+        .verify_external_cabinets = false,
+    });
 }
 
 const test_product: ProductInfo = .{
@@ -2126,7 +2353,11 @@ const test_product: ProductInfo = .{
 test "ProductDefinition maps IDs and preserves property and column names" {
     const product: ProductDefinition = .{
         .product = test_product,
-        .directories = &.{.{ .id = "MY_DIR", .parent = win_dir.program_files_64, .name = "Test" }},
+        .directories = &.{.{
+            .id = "MY_DIR",
+            .parent = win_dir.program_files_64,
+            .name = "Test",
+        }},
         .features = &.{.{ .id = "Main", .allow_absent = false }},
         .components = &.{.{
             .id = "App",
@@ -2140,7 +2371,10 @@ test "ProductDefinition maps IDs and preserves property and column names" {
         },
         .tables = .{ .custom = &.{.{
             .name = "FeatureComponents",
-            .rows = &.{&.{ .{ "Feature_", .{ .string = "Extra" } }, .{ "Component_", .{ .string = "App" } } }},
+            .rows = &.{&.{
+                .{ "Feature_", .{ .string = "Extra" } },
+                .{ "Component_", .{ .string = "App" } },
+            }},
         }} },
     };
     const actual = try product.toJson(testing.allocator);
@@ -2173,7 +2407,11 @@ test "toJson preserves definition errors" {
     try testing.expectError(error.UnresolvedPath, product.toJson(testing.allocator));
 
     product.icons = &.{};
-    product.imports = &.{.{ .source = lazy("bundle"), .directory = "App", .feature = "Main" }};
+    product.imports = &.{.{
+        .source = lazy("bundle"),
+        .directory = "App",
+        .feature = "Main",
+    }};
     try testing.expectError(error.UnresolvedPath, product.toJson(testing.allocator));
 }
 
@@ -2189,7 +2427,12 @@ test "directory imports extend explicit components and keep only folders with ma
     try tmp.dir.createDirPath(io, "Contents/MacOS");
     try tmp.dir.createDirPath(io, "Contents/Resources");
     try tmp.dir.createDirPath(io, "tests");
-    for ([_][]const u8{ "Contents/MacOS/App", "Contents/Resources/log.txt", "tests/App", "Info.plist" }) |path|
+    for ([_][]const u8{
+        "Contents/MacOS/App",
+        "Contents/Resources/log.txt",
+        "tests/App",
+        "Info.plist",
+    }) |path|
         try tmp.dir.writeFile(io, .{ .sub_path = path, .data = "" });
 
     const source = try tmp.dir.realPathFileAlloc(io, ".", arena);
@@ -2228,7 +2471,10 @@ test "directory imports extend explicit components and keep only folders with ma
 
     const dirs = doc.get("directories").?.object;
     try testing.expectEqual(3, dirs.count());
-    try testing.expectEqualStrings("Bundle", dirs.get("Plug_dir_Contents").?.object.get("parent").?.string);
+    try testing.expectEqualStrings(
+        "Bundle",
+        dirs.get("Plug_dir_Contents").?.object.get("parent").?.string,
+    );
 
     const mac = dirs.get("Plug_dir_Contents_MacOS").?.object;
     try testing.expectEqualStrings("Plug_dir_Contents", mac.get("parent").?.string);
@@ -2236,8 +2482,14 @@ test "directory imports extend explicit components and keep only folders with ma
 
     const components = doc.get("components").?.object;
     try testing.expectEqual(3, components.count());
-    try testing.expectEqualStrings("/src/manual.pdf", components.get("Manual").?.object.get("file").?.string);
-    try testing.expectEqualStrings("Bundle", components.get("Plug_Info.plist").?.object.get("directory").?.string);
+    try testing.expectEqualStrings(
+        "/src/manual.pdf",
+        components.get("Manual").?.object.get("file").?.string,
+    );
+    try testing.expectEqualStrings(
+        "Bundle",
+        components.get("Plug_Info.plist").?.object.get("directory").?.string,
+    );
 
     const app = components.get("Plug_Contents_MacOS_App").?.object;
     try testing.expectEqualStrings("Plug_dir_Contents_MacOS", app.get("directory").?.string);
@@ -2247,5 +2499,8 @@ test "directory imports extend explicit components and keep only folders with ma
 
     const file = app.get("files").?.array.items[0].object;
     try testing.expect(file.get("readOnly").?.bool);
-    try testing.expectEqualStrings(try std.Io.Dir.path.join(arena, &.{ source, "Contents/MacOS/App" }), file.get("source").?.string);
+    try testing.expectEqualStrings(
+        try std.Io.Dir.path.join(arena, &.{ source, "Contents/MacOS/App" }),
+        file.get("source").?.string,
+    );
 }

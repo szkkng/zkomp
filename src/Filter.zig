@@ -24,7 +24,9 @@ fn compile(arena: Allocator, list: std.json.Value) ![]const Pattern {
         if (text.len == 0) return error.EmptyPattern;
 
         // A bare name matches at every depth. An initial slash anchors it.
-        const rooted = if (text[0] == '/') text[1..] else if (std.mem.findScalar(u8, text, '/') == null)
+        const rooted = if (text[0] == '/')
+            text[1..]
+        else if (std.mem.findScalar(u8, text, '/') == null)
             try std.mem.concat(arena, u8, &.{ "**/", text })
         else
             text;
@@ -69,7 +71,8 @@ fn matches(self: *Filter, pattern: Pattern) bool {
             var i = path.len;
             while (i > 0) : (i -= 1) {
                 const unit = path[i - 1];
-                matched[i] = matched[i - 1] and (if (c == '?') unit != '/' else lower(c) == lower(unit));
+                matched[i] = matched[i - 1] and
+                    (if (c == '?') unit != '/' else lower(c) == lower(unit));
             }
             matched[0] = false;
             continue;

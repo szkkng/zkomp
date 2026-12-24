@@ -135,7 +135,10 @@ pub fn addInstaller(b: *Build, options: InstallerOptions) Installer {
 /// Steps that use the returned path depend on `run`.
 fn addTempOutputFileArg(b: *Build, run: *Build.Step.Run, filename: []const u8) Build.LazyPath {
     const tmp = b.tmpPath();
-    run.addDirectoryArg2(tmp, .{ .make_absolute = true, .suffix = b.fmt("{c}{s}", .{ std.fs.path.sep, filename }) });
+    run.addDirectoryArg2(tmp, .{
+        .make_absolute = true,
+        .suffix = b.fmt("{c}{s}", .{ std.fs.path.sep, filename }),
+    });
     const result = b.addMutateFiles(tmp);
     result.step.dependOn(&run.step);
     return result.getDirectory().path(b, filename);
@@ -178,7 +181,10 @@ pub fn build(b: *Build) void {
             },
             .directories = &.{.{
                 .id = "App",
-                .parent = if (target == .msi) win_dir.program_files_64 else mac_dir.application_support,
+                .parent = if (target == .msi)
+                    win_dir.program_files_64
+                else
+                    mac_dir.application_support,
                 .name = name,
             }},
             .features = &.{.{ .id = "Main", .title = "!(loc.MainFeature)" }},
@@ -194,7 +200,10 @@ pub fn build(b: *Build) void {
                 .feature = "Main",
                 .include_symlinks = target != .msi,
             }},
-            .media = if (target == .msi) .{ .layout = .external, .cabinet = "example.cab" } else null,
+            .media = if (target == .msi) .{
+                .layout = .external,
+                .cabinet = "example.cab",
+            } else null,
             .macos = if (target != .msi) .{ .pkg = .{ .identifier = "example.zkomp" } } else null,
         });
 

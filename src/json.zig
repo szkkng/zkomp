@@ -24,7 +24,11 @@ pub fn encodeWithPaths(allocator: Allocator, value: anytype, paths: ?*Paths) ![]
     var out: std.Io.Writer.Allocating = .init(allocator);
     defer out.deinit();
     var jw: std.json.Stringify = .{ .writer = &out.writer };
-    var e: Emitter = .{ .allocator = allocator, .jw = &jw, .paths = paths };
+    var e: Emitter = .{
+        .allocator = allocator,
+        .jw = &jw,
+        .paths = paths,
+    };
     e.value(value) catch |err| switch (err) {
         error.WriteFailed => return error.OutOfMemory,
         else => return err,
@@ -50,8 +54,12 @@ pub const Emitter = struct {
     pub fn value(e: *Emitter, v: anytype) Error!void {
         const T = @TypeOf(v);
         if (T == std.Build.LazyPath) {
-            if (v == .relative and v.relative.base == .cwd and std.fs.path.isAbsolute(v.relative.sub_path))
+            if (v == .relative and v.relative.base == .cwd and
+                std.fs.path.isAbsolute(v.relative.sub_path))
+            {
                 return e.string(v.relative.sub_path);
+            }
+
             const paths = e.paths orelse return error.UnresolvedPath;
             try paths.append(e.allocator, v);
             try e.jw.beginWriteRaw();
@@ -106,7 +114,8 @@ pub const Emitter = struct {
                         inline else => |payload| switch (@typeInfo(@TypeOf(payload))) {
                             .void => {},
                             .@"struct" => try e.fields(payload, null),
-                            else => @compileError(@typeName(T) ++ ": a variant of a union with json_tag is a struct or void"),
+                            else => @compileError(@typeName(T) ++
+                                ": a variant of a union with json_tag is a struct or void"),
                         },
                     }
                 } else {
@@ -123,7 +132,10 @@ pub const Emitter = struct {
         const T = @TypeOf(v);
         const info = @typeInfo(T).@"struct";
         inline for (info.field_names, info.field_types, info.field_attrs) |name, Field, attrs| {
-            const skipped = comptime if (skip) |skipped_name| std.mem.eql(u8, skipped_name, name) else false;
+            const skipped = comptime if (skip) |skipped_name|
+                std.mem.eql(u8, skipped_name, name)
+            else
+                false;
             if (!skipped) {
                 const field_value = @field(v, name);
                 const required = comptime attrs.defaultValue(Field) == null;
@@ -262,7 +274,11 @@ test "unset options are omitted and explicit false, zero and empty strings are p
     try expectEncoded("{}", Options{});
     try expectEncoded(
         \\{"enabled":false,"count":0,"label":""}
-    , Options{ .enabled = false, .count = 0, .label = "" });
+    , Options{
+        .enabled = false,
+        .count = 0,
+        .label = "",
+    });
 }
 
 test "a nested group is omitted when all its fields are absent" {
@@ -369,7 +385,10 @@ test "cwdRelativePath only encodes absolute paths without a build step" {
     const expected = try std.json.Stringify.valueAlloc(testing.allocator, absolute, .{});
     defer testing.allocator.free(expected);
     try expectEncoded(expected, graph.cwdRelativePath(absolute));
-    try testing.expectError(error.UnresolvedPath, encode(testing.allocator, graph.cwdRelativePath("app.exe")));
+    try testing.expectError(
+        error.UnresolvedPath,
+        encode(testing.allocator, graph.cwdRelativePath("app.exe")),
+    );
 }
 
 test "deferred paths keep their order and are escaped independently of literal text" {

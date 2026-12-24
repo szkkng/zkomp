@@ -142,11 +142,7 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
             presets_vendor,
             presets_dir,
         },
-        .features = if (mac) &.{
-            vst3,
-            au,
-            clap,
-        } else &.{ vst3, clap },
+        .features = if (mac) &.{ vst3, au, clap } else &.{ vst3, clap },
 
         .imports = if (mac) &.{
             vst3_files,
