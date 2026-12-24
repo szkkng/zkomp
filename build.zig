@@ -62,7 +62,7 @@ pub fn defineProduct(b: *Build, product: ProductDefinition) Build.LazyPath {
     const sources = b.addWriteFiles();
     const source = sources.add("render.zig", @embedFile("src/render.zig"));
     _ = sources.add("directory.zig", @embedFile("src/directory.zig"));
-    _ = sources.add("glob.zig", @embedFile("src/glob.zig"));
+    _ = sources.add("Filter.zig", @embedFile("src/Filter.zig"));
 
     const renderer = b.addExecutable(.{
         .name = "zkomp-render",

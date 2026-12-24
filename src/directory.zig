@@ -1,6 +1,6 @@
 //! Expand directory imports using Kompou's importDirectory conventions.
 const std = @import("std");
-const Filter = @import("glob.zig");
+const Filter = @import("Filter.zig");
 const Dir = std.Io.Dir;
 const Allocator = std.mem.Allocator;
 const Value = std.json.Value;
