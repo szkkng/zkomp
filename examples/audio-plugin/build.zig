@@ -154,6 +154,7 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
         // CLAP is a bundle on macOS and a single file on Windows.
         .components = if (mac) &.{} else &.{clap_file},
 
+        .ui = if (mac) null else .{ .dialogs = .features },
         .macos = if (mac) .{
             .pkg = .{
                 .identifier = "com.example.kompou.examplesynth",

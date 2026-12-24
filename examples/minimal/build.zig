@@ -32,6 +32,7 @@ pub fn build(b: *std.Build) void {
             .feature = "Main",
             .file = exe.getEmittedBin(),
         }},
+        .ui = .{ .dialogs = .simple },
     });
 
     const installer = zkomp.addInstaller(b, .{ .definition = definition });
