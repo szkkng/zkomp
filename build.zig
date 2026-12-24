@@ -186,7 +186,7 @@ pub fn build(b: *Build) void {
                 .id = "Message",
                 .directory = "App",
                 .feature = "Main",
-                .files = &.{.{ .source = message }},
+                .file = message,
             }},
             .imports = &.{.{
                 .source = assets.getDirectory(),

@@ -151,7 +151,7 @@ fn definePlugin(b: *std.Build, platform: enum { windows, macos }) std.Build.Lazy
             .id = "Clap",
             .directory = "CLAPFOLDER",
             .feature = clap.id,
-            .files = &.{.{ .source = payload.path(b, name ++ ".clap") }},
+            .file = payload.path(b, name ++ ".clap"),
         }},
 
         .macos = if (mac) .{

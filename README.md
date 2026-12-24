@@ -49,7 +49,7 @@ const definition = zkomp.defineProduct(b, .{
         .id = "Exe",
         .directory = "App",
         .feature = "Main",
-        .files = &.{.{ .source = exe.getEmittedBin() }},
+        .file = exe.getEmittedBin(),
     }},
 });
 

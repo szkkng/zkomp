@@ -476,8 +476,8 @@ pub const ComponentSpec = struct {
     /// Set msidbComponentAttributes64bit. Defaults to true for x64 and arm64
     /// packages unless the component is in a 32-bit folder.
     win64: ?bool = null,
-    /// A single file path relative to the definition. Use `files` for file options.
-    file: ?[]const u8 = null,
+    /// A single file to install. Use `files` for per-file options.
+    file: ?LazyPath = null,
     /// Installed files with their source paths and File table attributes.
     files: []const FileSpec = &.{},
     registry: []const RegistrySpec = &.{},
@@ -2161,7 +2161,12 @@ test "ProductDefinition maps IDs and preserves property and column names" {
         .product = test_product,
         .directories = &.{.{ .id = "MY_DIR", .parent = StandardDirectory.ProgramFiles64Folder, .name = "Test" }},
         .features = &.{.{ .id = "Main", .allow_absent = false }},
-        .components = &.{.{ .id = "App", .directory = "MY_DIR", .feature = "Main", .file = "app.exe" }},
+        .components = &.{.{
+            .id = "App",
+            .directory = "MY_DIR",
+            .feature = "Main",
+            .file = lazy("app.exe"),
+        }},
         .properties = &.{
             .{ .name = "INSTALLLEVEL", .value = .{ .number = 3 } },
             .{ .name = "MY_PROPERTY", .value = .{ .string = "A_B" } },
@@ -2174,7 +2179,7 @@ test "ProductDefinition maps IDs and preserves property and column names" {
     const actual = try product.toJson(testing.allocator);
     defer testing.allocator.free(actual);
     try testing.expectEqualStrings(
-        \\{"product":{"name":"Test","manufacturer":"Example","version":"1.0.0","upgradeCode":"{13E65304-AC69-4C09-A3CF-4C5F4A899E10}"},"directories":{"MY_DIR":{"parent":"ProgramFiles64Folder","name":"Test"}},"features":{"Main":{"allowAbsent":false}},"components":{"App":{"directory":"MY_DIR","feature":"Main","file":"app.exe"}},"properties":{"INSTALLLEVEL":3,"MY_PROPERTY":"A_B"},"tables":{"FeatureComponents":[{"Feature_":"Extra","Component_":"App"}]}}
+        \\{"product":{"name":"Test","manufacturer":"Example","version":"1.0.0","upgradeCode":"{13E65304-AC69-4C09-A3CF-4C5F4A899E10}"},"directories":{"MY_DIR":{"parent":"ProgramFiles64Folder","name":"Test"}},"features":{"Main":{"allowAbsent":false}},"components":{"App":{"directory":"MY_DIR","feature":"Main","file":"/src/app.exe"}},"properties":{"INSTALLLEVEL":3,"MY_PROPERTY":"A_B"},"tables":{"FeatureComponents":[{"Feature_":"Extra","Component_":"App"}]}}
     , actual);
 }
 
@@ -2189,6 +2194,14 @@ test "toJson preserves definition errors" {
     try testing.expectError(error.EmptyId, product.toJson(testing.allocator));
 
     product.features = &.{};
+    product.components = &.{.{
+        .id = "App",
+        .directory = "App",
+        .file = LazyPath.zig_exe,
+    }};
+    try testing.expectError(error.UnresolvedPath, product.toJson(testing.allocator));
+
+    product.components = &.{};
     product.icons = &.{.{ .id = "app.ico", .source = LazyPath.cache_root }};
     try testing.expectError(error.UnresolvedPath, product.toJson(testing.allocator));
 
@@ -2223,7 +2236,7 @@ test "directory imports extend explicit components and keep only folders with ma
         .components = &.{.{
             .id = "Manual",
             .directory = "Bundle",
-            .file = "manual.pdf",
+            .file = lazy("manual.pdf"),
         }},
         .imports = &.{.{
             .source = LazyPath.cache_root,
@@ -2256,7 +2269,7 @@ test "directory imports extend explicit components and keep only folders with ma
 
     const components = doc.get("components").?.object;
     try testing.expectEqual(3, components.count());
-    try testing.expect(components.contains("Manual"));
+    try testing.expectEqualStrings("/src/manual.pdf", components.get("Manual").?.object.get("file").?.string);
     try testing.expectEqualStrings("Bundle", components.get("Plug_Info.plist").?.object.get("directory").?.string);
 
     const app = components.get("Plug_Contents_MacOS_App").?.object;
