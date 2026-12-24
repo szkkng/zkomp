@@ -6,19 +6,19 @@
   versionCheckHook,
 }:
 let
-  version = "1.3.2";
+  version = "1.3.3";
   platforms = {
     aarch64-darwin = {
       name = "macos-universal";
-      sha256 = "2ba93ebf7ea2ff6954fde10de33c3c5db3b8062416d3a7eca3a569d1dffa0170";
+      sha256 = "bb39f12f27212bbdd682b63fc013aff12cdbf1ffe4f0e7a2907eebac9dde6d3e";
     };
     aarch64-linux = {
       name = "linux-arm64";
-      sha256 = "ac5d367cfeff8e1a106d8f6517ed94f60f94bff78946cb62fb08b90fdd510149";
+      sha256 = "fbe1137e4ea70e3f930e1cece335c3e12304e8e8df74076345080dcf03d1a071";
     };
     x86_64-linux = {
       name = "linux-x64";
-      sha256 = "6a9da7ed7042b750aaaaa7a932be07205fee456f7fd110f8dd67920c4c5b68b6";
+      sha256 = "e5a43058b19579798bc15602f21d57961ff3dc62aae78b06051c23f65a6b446b";
     };
   };
   inherit (stdenvNoCC) hostPlatform;
