@@ -30,7 +30,7 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          compiler = zig.packages.${system}.zig_0_18_0_dev_1936;
+          compiler = zig.packages.${system}.nightly;
         in
         {
           default = pkgs.mkShellNoCC {
