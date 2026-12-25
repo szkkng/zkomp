@@ -5,13 +5,17 @@
       url = "github:silversquirl/zig-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    kompou = {
+      url = "github:szkkng/kompou-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
     {
-      self,
       nixpkgs,
       zig,
+      kompou,
       ...
     }:
     let
@@ -22,18 +26,6 @@
       ];
     in
     {
-      packages = forAllSystems (
-        system:
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-          kompou = pkgs.callPackage ./nix/kompou.nix { };
-        in
-        {
-          inherit kompou;
-          default = kompou;
-        }
-      );
-
       devShells = forAllSystems (
         system:
         let
@@ -45,7 +37,7 @@
             packages = [
               compiler
               compiler.zls
-              self.packages.${system}.kompou
+              kompou.packages.${system}.default
             ];
           };
         }

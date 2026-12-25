@@ -1,9 +1,0 @@
-{
-  "version": "1.3.4",
-  "sha256": {
-    "linux-arm64": "20420da33ba0aeb24531d70edb60901abe3bfd628386a830fe090975172f9091",
-    "linux-x64": "f7eaff2f8151838de711c0e42974cf6125f4479c42178418738850a5f53bcbf0",
-    "macos-universal": "aa9849a6e5fa91fcbfa57d1b53cbc02735193edb2da46def7e5469199cdd94fa",
-    "win-x64": "d921481c22f346e72dafb3d50174fd6dc562b31d22772850ea2634ad4bbfbff9"
-  }
-}
